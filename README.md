@@ -318,3 +318,11 @@ conversaciones.
 
 Pendiente: límite de uso por usuario, valoración de respuestas, catálogos de datos por dominio y
 el set de evaluación.
+
+---
+
+## Licencia
+
+Glyph se distribuye bajo la [licencia Apache 2.0](LICENSE): puedes usarlo, modificarlo y
+desplegarlo en tu empresa, también con fines comerciales, siempre que conserves el aviso de
+autoría ([NOTICE](NOTICE)) y la licencia. Incluye una concesión de patentes de los autores.
