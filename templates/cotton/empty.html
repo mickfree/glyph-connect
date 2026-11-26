@@ -1,0 +1,9 @@
+{% comment %}
+Listado vacío. Atributos: title, icon. La ranura es el texto de ayuda.
+{% endcomment %}
+<c-vars title="" icon="inbox" />
+<div class="empty">
+    <i class="ti ti-{{ icon }} big" aria-hidden="true"></i>
+    <strong>{{ title }}</strong>
+    {{ slot }}
+</div>

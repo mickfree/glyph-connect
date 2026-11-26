@@ -1,0 +1,5 @@
+{% if source %}
+    <c-model-form :form="form" action="{% url 'panel:source_edit' source.pk %}" cancel="{% url 'panel:source_detail' source.pk %}" />
+{% else %}
+    <c-model-form :form="form" action="{% url 'panel:source_create' %}" cancel="{% url 'panel:source_list' %}" />
+{% endif %}

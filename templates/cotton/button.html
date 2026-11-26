@@ -1,0 +1,11 @@
+{% comment %}
+Botón, o enlace con aspecto de botón si recibe href.
+Atributos: href, icon, tone (primary, danger), small, type.
+Los demás atributos (hx-get, hx-target, data-…) pasan tal cual al elemento.
+{% endcomment %}
+<c-vars href="" icon="" tone="" small="" type="button" />
+{% if href %}
+    <a class="btn {{ tone }}{% if small %} small{% endif %}" href="{{ href }}" {{ attrs }}>{% if icon %}<c-icon :name="icon" />{% endif %}{{ slot }}</a>
+{% else %}
+    <button class="btn {{ tone }}{% if small %} small{% endif %}" type="{{ type }}" {{ attrs }}>{% if icon %}<c-icon :name="icon" />{% endif %}{{ slot }}</button>
+{% endif %}

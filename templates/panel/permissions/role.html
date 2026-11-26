@@ -1,0 +1,37 @@
+{% extends "panel/base.html" %}
+{% block title %}Permisos de {{ role.name }}{% endblock %}
+{% block content %}
+    <c-page-head title="Permisos de {{ role.name }}">
+        <c-slot name="crumbs">
+            <a href="{% url 'panel:client_list' %}">Clientes</a> /
+            <a href="{% url 'panel:client_detail' client.pk %}">{{ client.name }}</a>
+        </c-slot>
+        <c-slot name="subtitle">Lo que no esté marcado aquí, este rol no lo puede consultar.</c-slot>
+        <c-slot name="actions">
+            {% if granted_total %}
+                <c-chip tone="accent">{{ granted_total }} tabla{{ granted_total|pluralize }} permitida{{ granted_total|pluralize }}</c-chip>
+            {% else %}
+                <c-chip tone="warn">Sin permisos</c-chip>
+            {% endif %}
+        </c-slot>
+    </c-page-head>
+
+    {% if not sources %}
+        <p class="note warn">
+            {{ client.name }} no tiene fuentes asignadas.
+            <a href="{% url 'panel:client_edit' client.pk %}">Asígnale al menos una</a> para poder dar permisos.
+        </p>
+    {% else %}
+        <nav class="tabs" aria-label="Fuentes">
+            {% for item in sources %}
+                <a href="?source={{ item.pk }}" {% if item.pk == source.pk %}aria-current="true"{% endif %}><c-icon name="database" />{{ item.name }}</a>
+            {% endfor %}
+        </nav>
+
+        <c-filters :filter="filter" url="{% url 'panel:role_permissions' role.pk %}" target="#tables">
+            <input type="hidden" name="source" value="{{ source.pk }}">
+        </c-filters>
+
+        <div id="tables">{% include "panel/permissions/_tables.html" %}</div>
+    {% endif %}
+{% endblock %}

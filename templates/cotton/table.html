@@ -1,0 +1,21 @@
+{% comment %}
+Tabla de un listado, con su paginador y su estado vacío.
+Atributos:
+  rows    lo que se lista; si está vacío se muestra la ranura empty.
+  page    página del Paginator (opcional): añade el paginador.
+  target  contenedor que htmx reemplaza al cambiar de página.
+  bodies  si cada fila trae su propio tbody (filas que htmx reemplaza).
+Ranuras: head (celdas th), empty, y la principal con las filas.
+{% endcomment %}
+<c-vars rows page="" target="#results" head="" empty="" bodies="" />
+{% if rows %}
+    <div class="table-wrap">
+        <table {{ attrs }}>
+            {% if head %}<thead><tr>{{ head }}</tr></thead>{% endif %}
+            {% if bodies %}{{ slot }}{% else %}<tbody>{{ slot }}</tbody>{% endif %}
+        </table>
+    </div>
+    {% if page %}<c-pagination :page="page" :target="target" />{% endif %}
+{% else %}
+    {{ empty }}
+{% endif %}

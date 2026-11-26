@@ -1,0 +1,29 @@
+<c-table :rows="page.object_list" :page="page" target="#tables" bodies="true">
+    <c-slot name="head">
+        <th>Tabla</th>
+        <th class="num">Columnas</th>
+        <th class="num">Roles con acceso</th>
+        <th></th>
+    </c-slot>
+    {% for table in page %}
+        <tbody>
+            <tr>
+                <td class="mono">{{ table.name }}</td>
+                <td class="num">{{ table.column_count }}</td>
+                <td class="num">{{ table.role_count }}</td>
+                <td class="tight">
+                    <c-button small="true" icon="columns" hx-get="{% url 'panel:table_columns' table.pk %}"
+                              hx-target="#columns-{{ table.pk }}">Ver columnas</c-button>
+                </td>
+            </tr>
+            <tr class="editor-row"><td colspan="4" class="slot" id="columns-{{ table.pk }}"></td></tr>
+        </tbody>
+    {% endfor %}
+    <c-slot name="empty">
+        {% if filter.form.cleaned_data.q %}
+            <c-empty title="Ninguna tabla coincide con «{{ filter.form.cleaned_data.q }}»" icon="search" />
+        {% else %}
+            <c-empty title="No hay tablas registradas" icon="table">Usa «Leer tablas de la fuente» para registrarlas.</c-empty>
+        {% endif %}
+    </c-slot>
+</c-table>

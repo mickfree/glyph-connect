@@ -1,0 +1,70 @@
+{% extends "panel/base.html" %}
+{% block title %}Modelos{% endblock %}
+{% block content %}
+    <c-page-head title="Modelos">
+        <c-slot name="subtitle">
+            Qué proveedor y qué modelo usa el chat en cada paso. Un cliente sin perfil propio usa
+            el perfil por defecto. Los cambios aplican a la siguiente pregunta.
+        </c-slot>
+        {% if perms.llm.add_modelprofile %}
+            <c-slot name="actions">
+                <c-button href="{% url 'panel:profile_create' %}" tone="primary" icon="plus">Nuevo perfil</c-button>
+            </c-slot>
+        {% endif %}
+    </c-page-head>
+
+    {% if not has_default %}
+        <p class="note warn gap">
+            No hay perfil por defecto. Mientras tanto se usa el de fábrica: Anthropic, con la clave
+            de la variable de entorno <span class="mono">{{ factory_variable }}</span> y sin enviar
+            filas al proveedor. Crea un perfil y deja «Cliente» vacío para definir el tuyo.
+        </p>
+    {% endif %}
+
+    <c-table :rows="profiles">
+        <c-slot name="head">
+            <th>Perfil</th>
+            <th>Proveedor</th>
+            <th>Modelos</th>
+            <th>Clave de API</th>
+            <th>Respuesta</th>
+            <th></th>
+        </c-slot>
+        {% for profile in profiles %}
+            <tr>
+                <td>
+                    {% if perms.llm.change_modelprofile %}<a class="main" href="{% url 'panel:profile_edit' profile.pk %}">{{ profile }}</a>
+                    {% else %}<span class="main">{{ profile }}</span>{% endif %}
+                </td>
+                <td>{{ profile.get_provider_display }}</td>
+                <td>
+                    {% for label, model in profile.models_labeled %}
+                        <span class="sub"><span class="mono">{{ model }}</span> · {{ label }}</span>
+                    {% endfor %}
+                </td>
+                <td>
+                    {% if profile.key_status == "stored" %}<c-chip tone="ok">Guardada, cifrada</c-chip>
+                    {% elif profile.key_status == "env" %}<c-chip tone="ok">En {{ profile.key_variable }}</c-chip>
+                    {% else %}<c-chip tone="bad">Falta</c-chip>{% endif %}
+                </td>
+                <td>
+                    {% if profile.rows_can_leave %}<c-chip tone="accent">La redacta un modelo</c-chip>
+                    {% else %}<c-chip>Tabla y frase fija</c-chip>{% endif %}
+                </td>
+                <td class="tight">
+                    {% if perms.llm.change_modelprofile %}
+                        <c-button small="true" icon="pencil" href="{% url 'panel:profile_edit' profile.pk %}">Editar</c-button>
+                    {% endif %}
+                    {% if perms.llm.delete_modelprofile %}
+                        <c-button small="true" tone="danger" icon="trash"
+                                  hx-post="{% url 'panel:profile_delete' profile.pk %}"
+                                  hx-confirm="Se borrará «{{ profile }}», con su clave de API guardada. {% if profile.client_id %}Ese cliente pasará a usar el perfil por defecto.{% else %}Los clientes sin perfil propio pasarán a usar el de fábrica.{% endif %} ¿Borrar?">Borrar</c-button>
+                    {% endif %}
+                </td>
+            </tr>
+        {% endfor %}
+        <c-slot name="empty">
+            <c-empty title="Todavía no hay perfiles" icon="cpu">Crea el primero con «Nuevo perfil».</c-empty>
+        </c-slot>
+    </c-table>
+{% endblock %}

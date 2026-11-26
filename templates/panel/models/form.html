@@ -1,0 +1,12 @@
+{% extends "panel/base.html" %}
+{% block title %}{% if profile %}Editar {{ profile }}{% else %}Nuevo perfil de modelos{% endif %}{% endblock %}
+{% block content %}
+    <c-page-head title="{% if profile %}{{ profile }}{% else %}Nuevo perfil de modelos{% endif %}">
+        <c-slot name="crumbs"><a href="{% url 'panel:profile_list' %}">Modelos</a></c-slot>
+        <c-slot name="subtitle">
+            Elige el proveedor y escribe su clave de API. Los modelos de cada paso pueden quedar
+            vacíos: se usan los recomendados del proveedor.
+        </c-slot>
+    </c-page-head>
+    <div id="form">{% include "panel/models/_form.html" %}</div>
+{% endblock %}

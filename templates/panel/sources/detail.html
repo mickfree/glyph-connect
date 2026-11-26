@@ -1,0 +1,77 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ source.name }}{% endblock %}
+{% block content %}
+    <c-page-head title="{{ source.name }}">
+        <c-slot name="crumbs"><a href="{% url 'panel:source_list' %}">Fuentes</a></c-slot>
+        <c-slot name="subtitle">
+            {{ source.get_engine_display }} · <c-state :on="source.is_active" yes="Activa" no="Inactiva" />
+        </c-slot>
+        <c-slot name="actions">
+            <c-button icon="plug-connected" hx-post="{% url 'panel:source_test' source.pk %}"
+                      hx-swap="none" hx-disabled-elt="this">Probar conexión</c-button>
+            {% if perms.sources.change_datasource %}
+                <c-button href="{% url 'panel:source_edit' source.pk %}" icon="pencil">Editar</c-button>
+            {% endif %}
+            {% if perms.sources.delete_datasource %}
+                <c-button tone="danger" icon="trash" hx-post="{% url 'panel:source_delete' source.pk %}"
+                          hx-disabled-elt="this"
+                          hx-confirm="Se borrará la fuente «{{ source.name }}» con sus {{ total_tables }} tablas registradas y {{ permission_count }} permisos de roles sobre ellas. {% if clients %}La usan: {% for client in clients %}{{ client.name }}{% if not forloop.last %}, {% endif %}{% endfor %}, que dejarán de poder consultarla. {% endif %}No se puede deshacer. ¿Borrar?">Borrar</c-button>
+            {% endif %}
+        </c-slot>
+    </c-page-head>
+
+    <div class="split">
+        <dl class="facts">
+            <dt>Servidor</dt><dd class="mono">{{ source.host }}:{{ source.port }}</dd>
+            <dt>Base de datos</dt><dd class="mono">{{ source.database }}</dd>
+            <dt>Usuario</dt><dd class="mono">{{ source.username }}</dd>
+            {% if source.has_stored_password %}
+                <dt>Clave</dt><dd>Guardada, cifrada</dd>
+            {% elif source.password_env_var %}
+                <dt>Variable de la clave</dt><dd class="mono">{{ source.password_env_var }}</dd>
+            {% else %}
+                <dt>Clave</dt><dd class="muted">Sin configurar</dd>
+            {% endif %}
+        </dl>
+        <dl class="facts">
+            <dt>Tiempo máximo</dt><dd>{{ source.timeout_seconds }} s por consulta</dd>
+            <dt>Máximo de filas</dt><dd>{{ source.max_rows }}</dd>
+            <dt>Máximo de conexiones</dt><dd>{{ source.max_connections }}</dd>
+            <dt>Clientes que la usan</dt>
+            <dd>
+                {% for client in clients %}<a href="{% url 'panel:client_detail' client.pk %}">{{ client.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Ninguno</span>{% endfor %}
+            </dd>
+        </dl>
+    </div>
+
+    <div class="section">
+        <h2>Tablas registradas</h2>
+        <p class="muted lead">
+            Glyph solo conoce las tablas registradas. Registrar una tabla no da acceso a nadie:
+            los permisos se marcan después, por rol.
+        </p>
+
+        {# Leer las tablas a la izquierda y el buscador a la derecha, en la misma línea. #}
+        <div class="toolbar-row">
+            {% if perms.sources.add_sourcetable %}
+                <form class="toolbar" hx-post="{% url 'panel:source_sync' source.pk %}" hx-target="#sync-result"
+                      hx-disabled-elt="find button" hx-indicator="#sync-indicator">
+                    <div class="field">
+                        <label for="prefix">Solo las que empiezan con</label>
+                        <input type="text" id="prefix" name="prefix" placeholder="ochg_ (opcional)">
+                    </div>
+                    <c-button type="submit" icon="refresh">Leer tablas de la fuente</c-button>
+                    <span class="htmx-indicator" id="sync-indicator">Leyendo el esquema…</span>
+                </form>
+            {% endif %}
+            <div class="toolbar-search">
+                <c-filters :filter="filter" url="{% url 'panel:source_detail' source.pk %}" target="#tables" />
+            </div>
+        </div>
+        {% if perms.sources.add_sourcetable %}<div id="sync-result"></div>{% endif %}
+
+        {# Tras leer el esquema, el listado se vuelve a cargar solo. #}
+        <div id="tables" hx-get="{% url 'panel:source_detail' source.pk %}"
+             hx-trigger="tables-changed from:body">{% include "panel/sources/_tables.html" %}</div>
+    </div>
+{% endblock %}

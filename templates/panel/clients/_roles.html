@@ -1,0 +1,38 @@
+<c-table :rows="roles">
+    <c-slot name="head">
+        <th>Rol</th>
+        <th>Tablas permitidas</th>
+        <th></th>
+    </c-slot>
+    {% for role in roles %}
+        <tr>
+            <td><a class="main" href="{% url 'panel:role_permissions' role.pk %}">{{ role.name }}</a></td>
+            <td>
+                {% if role.table_count %}{{ role.table_count }}
+                {% else %}<c-chip tone="warn">Sin permisos</c-chip>{% endif %}
+            </td>
+            <td class="tight">
+                <c-button small="true" icon="shield-lock" href="{% url 'panel:role_permissions' role.pk %}">Permisos</c-button>
+                {% if perms.permissions.delete_role %}
+                    <c-button small="true" tone="danger" icon="trash"
+                              hx-post="{% url 'panel:role_delete' role.pk %}" hx-target="#roles"
+                              hx-confirm="Se borrará el rol «{{ role.name }}» con todos sus permisos, y sus usuarios no podrán usar el chat. ¿Borrar?">Borrar</c-button>
+                {% endif %}
+            </td>
+        </tr>
+    {% endfor %}
+    <c-slot name="empty">
+        <p class="note warn">Este cliente no tiene roles: nadie puede obtener un token.</p>
+    </c-slot>
+</c-table>
+
+{% if perms.permissions.add_role %}
+    <form class="toolbar spaced" hx-post="{% url 'panel:role_create' client.pk %}"
+          hx-target="#roles" hx-disabled-elt="find button">
+        <div class="grow field{% if role_form.name.errors %} has-error{% endif %}">
+            {{ role_form.name }}
+            {% for error in role_form.name.errors %}<p class="error">{{ error }}</p>{% endfor %}
+        </div>
+        <c-button type="submit" icon="plus">Agregar rol</c-button>
+    </form>
+{% endif %}

@@ -1,0 +1,68 @@
+services:
+  # La aplicación (panel, API y chat). http://localhost:8001 (el 8000 lo usa otro proyecto).
+  web:
+    build: .
+    container_name: glyph-web
+    # En desarrollo, el servidor de Django y no uvicorn: django-browser-reload mantiene una
+    # conexión abierta que no deja reiniciar a uvicorn al guardar un .py. runserver reinicia
+    # matando el proceso, y al cambiar una plantilla o un CSS solo recarga el navegador.
+    # La imagen (Dockerfile) arranca con uvicorn, que es lo que va a producción.
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+    ports:
+      - "127.0.0.1:8001:8000"
+    # El código se monta: guardar un archivo recarga el servidor sin reconstruir la imagen.
+    volumes:
+      - .:/app
+      # El .venv de Windows no le sirve al contenedor: se tapa para no confundirlo con el suyo.
+      - /app/.venv
+    env_file: .env
+    environment:
+      # Dentro de la red de compose las bases se llaman por su servicio, no por 127.0.0.1.
+      GLYPH_DATABASE_URL: postgres://glyph:glyph@postgres:5432/glyph
+      GLYPH_TEST_POSTGRES_HOST: postgres
+      GLYPH_TEST_POSTGRES_PORT: "5432"
+      GLYPH_TEST_MYSQL_HOST: mysql-test
+      GLYPH_TEST_MYSQL_PORT: "3306"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Base propia de Glyph: configuración y auditoría. No es ninguna de las fuentes que consulta.
+  postgres:
+    image: postgres:18-alpine
+    container_name: glyph-postgres
+    environment:
+      POSTGRES_USER: glyph
+      POSTGRES_PASSWORD: glyph
+      POSTGRES_DB: glyph
+    ports:
+      - "127.0.0.1:5440:5432"
+    volumes:
+      - glyph-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U glyph -d glyph"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Fuente MySQL 5.7 desechable, solo para las pruebas de ejecución. No guarda datos.
+  mysql-test:
+    image: mysql:5.7.44
+    container_name: glyph-mysql-test
+    environment:
+      MYSQL_ROOT_PASSWORD: glyph
+      MYSQL_DATABASE: glyph_source_test
+    ports:
+      - "127.0.0.1:3341:3306"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -pglyph --silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+volumes:
+  glyph-pgdata:

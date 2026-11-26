@@ -1,0 +1,30 @@
+<c-table :rows="page.object_list" :page="page" target="#results">
+    <c-slot name="head">
+        <th>Fuente</th>
+        <th>Motor</th>
+        <th>Servidor</th>
+        <th class="num">Tablas</th>
+        <th class="num">Clientes</th>
+        <th>Estado</th>
+    </c-slot>
+    {% for source in page %}
+        <tr>
+            <td>
+                <a class="main" href="{% url 'panel:source_detail' source.pk %}">{{ source.name }}</a>
+                <span class="sub">{{ source.database }}</span>
+            </td>
+            <td>{{ source.get_engine_display }}</td>
+            <td class="mono">{{ source.host }}:{{ source.port }}</td>
+            <td class="num">{{ source.table_count }}</td>
+            <td class="num">{{ source.client_count }}</td>
+            <td><c-state :on="source.is_active" yes="Activa" no="Inactiva" /></td>
+        </tr>
+    {% endfor %}
+    <c-slot name="empty">
+        {% if filter.form.cleaned_data.q %}
+            <c-empty title="Ninguna fuente coincide con «{{ filter.form.cleaned_data.q }}»" icon="search" />
+        {% else %}
+            <c-empty title="Todavía no hay fuentes" icon="database">Registra la primera con «Nueva fuente».</c-empty>
+        {% endif %}
+    </c-slot>
+</c-table>

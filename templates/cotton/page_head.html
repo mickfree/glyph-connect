@@ -1,0 +1,13 @@
+{% comment %}
+Cabecera de página. Atributo: title.
+Ranuras opcionales: crumbs (migas), subtitle y actions (botones).
+{% endcomment %}
+<c-vars title="" crumbs="" subtitle="" actions="" />
+<div class="page-head">
+    <div>
+        {% if crumbs %}<p class="crumbs">{{ crumbs }}</p>{% endif %}
+        <h1>{{ title }}</h1>
+        {% if subtitle %}<p class="muted">{{ subtitle }}</p>{% endif %}
+    </div>
+    {% if actions %}<div class="actions">{{ actions }}</div>{% endif %}
+</div>

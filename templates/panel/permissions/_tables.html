@@ -1,0 +1,19 @@
+<c-table :rows="page.object_list" :page="page" target="#tables" bodies="true">
+    <c-slot name="head">
+        <th>Tabla</th>
+        <th>Acceso de {{ role.name }}</th>
+        <th></th>
+    </c-slot>
+    {% for table in page %}
+        {% include "panel/permissions/_row.html" %}
+    {% endfor %}
+    <c-slot name="empty">
+        {% if filter.form.cleaned_data.q or filter.form.cleaned_data.only_granted %}
+            <c-empty title="Ninguna tabla coincide con el filtro" icon="search" />
+        {% else %}
+            <c-empty title="{{ source.name }} no tiene tablas registradas" icon="table">
+                <a href="{% url 'panel:source_detail' source.pk %}">Regístralas desde la fuente</a>.
+            </c-empty>
+        {% endif %}
+    </c-slot>
+</c-table>

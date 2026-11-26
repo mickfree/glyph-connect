@@ -1,0 +1,19 @@
+{% comment %}
+Un campo de formulario de Django con su etiqueta, ayuda y errores.
+Atributos: field (campo enlazado), bare (sin etiqueta visible, para buscadores), class.
+Sirve igual para formularios de modelo y para filtros.
+{% endcomment %}
+<c-vars field bare="" class="" />
+<div class="field{% if field.errors %} has-error{% endif %}{% if field.widget_type == 'textarea' or field.widget_type == 'checkboxselectmultiple' %} wide{% endif %} {{ class }}" {{ attrs }}>
+    {% if field.widget_type == "checkbox" %}
+        <label class="check">{{ field }} {{ field.label|capfirst }}</label>
+    {% elif field.widget_type == "checkboxselectmultiple" %}
+        <label>{{ field.label|capfirst }}</label>
+        <div class="checks">{{ field }}</div>
+    {% else %}
+        <label for="{{ field.id_for_label }}" {% if bare %}class="sr-only"{% endif %}>{{ field.label|capfirst }}</label>
+        {{ field }}
+    {% endif %}
+    {% if field.help_text %}<p class="help">{{ field.help_text }}</p>{% endif %}
+    {% for error in field.errors %}<p class="error">{{ error }}</p>{% endfor %}
+</div>

@@ -1,0 +1,18 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+staticfiles/
+
+# Las migraciones no se versionan: cada entorno las genera con `makemigrations`.
+# Se conserva el __init__.py para que Django reconozca la carpeta.
+apps/*/migrations/*.py
+!apps/*/migrations/__init__.py
+
+# Clave privada de firma de tokens.
+keys/
+
+# Metadatos que deja «pip install -e .».
+*.egg-info/

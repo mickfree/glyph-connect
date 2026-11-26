@@ -1,0 +1,16 @@
+{% extends "panel/base.html" %}
+{% block title %}Fuentes{% endblock %}
+{% block content %}
+    <c-page-head title="Fuentes">
+        <c-slot name="subtitle">Bases de datos que Glyph puede consultar, siempre en solo lectura.</c-slot>
+        {% if perms.sources.add_datasource %}
+            <c-slot name="actions">
+                <c-button href="{% url 'panel:source_create' %}" tone="primary" icon="plus">Nueva fuente</c-button>
+            </c-slot>
+        {% endif %}
+    </c-page-head>
+
+    <c-filters :filter="filter" url="{% url 'panel:source_list' %}" />
+
+    <div id="results">{% include "panel/sources/_list.html" %}</div>
+{% endblock %}

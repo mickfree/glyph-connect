@@ -1,0 +1,21 @@
+{% comment %}
+Formulario de alta o edición enviado con htmx.
+Atributos: form, action, cancel (URL), target, submit (texto del botón).
+Con errores, el servidor devuelve este mismo fragmento; si se guarda, redirige.
+{% endcomment %}
+<c-vars form action="" cancel="" target="#form" submit="Guardar" />
+<form class="form" method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="{{ target }}"
+      hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="note bad">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="form-grid">
+        {% for field in form.visible_fields %}
+            <c-field :field="field" />
+        {% endfor %}
+    </div>
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    <div class="form-actions">
+        <c-button type="submit" tone="primary" icon="check">{{ submit }}</c-button>
+        <c-button :href="cancel">Cancelar</c-button>
+    </div>
+</form>

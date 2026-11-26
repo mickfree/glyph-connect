@@ -1,0 +1,22 @@
+{# Una tabla en la matriz de permisos. Se reemplaza entera al abrir el editor o al guardar. #}
+<tbody id="perm-{{ table.pk }}">
+    <tr>
+        <td class="mono">{{ table.name }}</td>
+        <td>
+            {% if not table.permission or not table.granted_count %}
+                <c-chip>Sin acceso</c-chip>
+            {% elif table.permission.all_columns %}
+                <c-chip tone="accent">Todas las columnas ({{ table.column_count }})</c-chip>
+            {% else %}
+                <c-chip tone="ok">{{ table.granted_count }} de {{ table.column_count }} columnas</c-chip>
+            {% endif %}
+        </td>
+        <td class="tight">
+            {% if perms.permissions.change_tablepermission %}
+                <c-button small="true" icon="pencil"
+                          hx-get="{% url 'panel:table_permission' role.pk table.pk %}?edit=1"
+                          hx-target="#perm-{{ table.pk }}" hx-swap="outerHTML">Cambiar</c-button>
+            {% endif %}
+        </td>
+    </tr>
+</tbody>

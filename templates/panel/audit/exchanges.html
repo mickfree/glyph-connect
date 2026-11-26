@@ -1,0 +1,11 @@
+{% extends "panel/base.html" %}
+{% block title %}Canjes fallidos{% endblock %}
+{% block content %}
+    <c-page-head title="Canjes fallidos">
+        <c-slot name="subtitle">Intentos rechazados de pedir un token de chat. La credencial enviada nunca se guarda.</c-slot>
+    </c-page-head>
+
+    <c-filters :filter="filter" url="{% url 'panel:exchange_list' %}" />
+
+    <div id="results">{% include "panel/audit/_exchanges.html" %}</div>
+{% endblock %}

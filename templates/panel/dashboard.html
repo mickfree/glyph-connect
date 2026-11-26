@@ -1,0 +1,67 @@
+{% extends "panel/base.html" %}
+{% block title %}Inicio{% endblock %}
+{% block content %}
+    <c-page-head title="Inicio">
+        <c-slot name="subtitle">Estado de la configuración y actividad reciente.</c-slot>
+    </c-page-head>
+
+    <div class="stats">
+        <a class="stat" href="{% url 'panel:source_list' %}"><b>{{ counts.sources }}</b><span>Fuentes</span></a>
+        <a class="stat" href="{% url 'panel:client_list' %}"><b>{{ counts.clients }}</b><span>Clientes</span></a>
+        <a class="stat" href="{% url 'panel:client_list' %}"><b>{{ counts.roles }}</b><span>Roles</span></a>
+        <a class="stat" href="{% url 'panel:question_list' %}"><b>{{ counts.questions }}</b><span>Preguntas registradas</span></a>
+    </div>
+
+    <div class="section">
+        <h2>Por completar</h2>
+        {% if has_pending %}
+            <ul class="plain-list">
+                {% for client in pending.clients_without_credential %}
+                    <li class="note warn"><a href="{% url 'panel:client_detail' client.pk %}">{{ client.name }}</a> no tiene credencial: su sistema no puede pedir tokens.</li>
+                {% endfor %}
+                {% for client in pending.clients_without_sources %}
+                    <li class="note warn"><a href="{% url 'panel:client_edit' client.pk %}">{{ client.name }}</a> no tiene ninguna fuente asignada.</li>
+                {% endfor %}
+                {% for source in pending.sources_without_tables %}
+                    <li class="note warn"><a href="{% url 'panel:source_detail' source.pk %}">{{ source.name }}</a> no tiene tablas registradas.</li>
+                {% endfor %}
+                {% for role in pending.roles_without_permissions %}
+                    <li class="note warn">El rol <a href="{% url 'panel:role_permissions' role.pk %}">{{ role.name }}</a> de {{ role.client.name }} no tiene permisos: no puede consultar nada.</li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="note ok">No hay nada a medio configurar.</p>
+        {% endif %}
+    </div>
+
+    <div class="split section">
+        <div>
+            <h2>Últimas preguntas</h2>
+            <c-table :rows="recent_questions">
+                {% for question in recent_questions %}
+                    <tr>
+                        <td>
+                            <a class="main" href="{% url 'panel:question_detail' question.pk %}">{{ question.question|truncatechars:70 }}</a>
+                            <span class="sub">{{ question.created_at|date:"d/m H:i" }} · {{ question.client }} · {{ question.get_outcome_display }}</span>
+                        </td>
+                    </tr>
+                {% endfor %}
+                <c-slot name="empty"><p class="muted">Todavía no se registró ninguna pregunta.</p></c-slot>
+            </c-table>
+        </div>
+        <div>
+            <h2>Últimos canjes fallidos</h2>
+            <c-table :rows="recent_failures">
+                {% for failure in recent_failures %}
+                    <tr>
+                        <td>
+                            {{ failure.get_reason_display|capfirst }}
+                            <span class="sub">{{ failure.created_at|date:"d/m H:i" }} · {{ failure.remote_addr|default:"sin IP" }}{% if failure.client %} · {{ failure.client }}{% endif %}</span>
+                        </td>
+                    </tr>
+                {% endfor %}
+                <c-slot name="empty"><p class="muted">Ninguno.</p></c-slot>
+            </c-table>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,67 @@
+{% extends "panel/base.html" %}
+{% block title %}Pregunta{% endblock %}
+{% block content %}
+    <c-page-head title="{{ question.question }}">
+        <c-slot name="crumbs"><a href="{% url 'panel:question_list' %}">Preguntas</a></c-slot>
+        <c-slot name="subtitle">{{ question.created_at|date:"d/m/Y H:i:s" }}</c-slot>
+        <c-slot name="actions"><c-outcome :question="question" /></c-slot>
+    </c-page-head>
+
+    <dl class="facts">
+        <dt>Origen</dt><dd>{{ question.get_channel_display|capfirst }}</dd>
+        <dt>Cliente</dt><dd>{{ question.client }}</dd>
+        <dt>Usuario</dt><dd>{{ question.user }}</dd>
+        <dt>Rol</dt><dd>{{ question.role }}</dd>
+        <dt>Fuente</dt><dd>{{ question.source|default:"—" }}</dd>
+        <dt>Duración</dt><dd>{{ question.duration_ms }} ms</dd>
+        {% if question.detail %}<dt>Motivo</dt><dd>{{ question.detail }}</dd>{% endif %}
+    </dl>
+
+    <div class="section">
+        <h2>Consultas intentadas</h2>
+        {% for query in queries %}
+            <div class="attempt">
+                <h3>
+                    Intento {{ query.position }}
+                    {% if query.status == "executed" %}<c-chip tone="ok">{{ query.get_status_display|capfirst }}</c-chip>
+                    {% elif query.status == "failed" %}<c-chip tone="bad">{{ query.get_status_display|capfirst }}</c-chip>
+                    {% else %}<c-chip tone="warn">{{ query.get_status_display|capfirst }}</c-chip>{% endif %}
+                    {% if query.row_count is not None %}<span class="muted">· {{ query.row_count }} fila{{ query.row_count|pluralize }} · {{ query.duration_ms }} ms</span>{% endif %}
+                </h3>
+                {% if query.reason %}
+                    <p class="note {% if query.status == 'failed' %}bad{% else %}warn{% endif %}">{% if query.rule %}<span class="mono">{{ query.rule }}</span> · {% endif %}{{ query.reason }}</p>
+                {% endif %}
+                <p class="caption">SQL generado</p>
+                <pre class="sql">{{ query.generated_sql }}</pre>
+                {% if query.final_sql %}
+                    <p class="caption">SQL final (el que se ejecuta)</p>
+                    <pre class="sql">{{ query.final_sql }}</pre>
+                {% endif %}
+            </div>
+        {% empty %}
+            <p class="muted">Esta pregunta no llegó a generar ninguna consulta.</p>
+        {% endfor %}
+    </div>
+
+    {% if usages %}
+        <div class="section">
+            <h2>Consumo de modelos</h2>
+            <c-table :rows="usages">
+                <c-slot name="head">
+                    <th>Paso</th>
+                    <th>Modelo</th>
+                    <th class="num">Tokens de entrada</th>
+                    <th class="num">Tokens de salida</th>
+                </c-slot>
+                {% for usage in usages %}
+                    <tr>
+                        <td>{{ usage.step }}</td>
+                        <td class="mono">{{ usage.model }}</td>
+                        <td class="num">{{ usage.input_tokens }}</td>
+                        <td class="num">{{ usage.output_tokens }}</td>
+                    </tr>
+                {% endfor %}
+            </c-table>
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "panel/base.html" %}
+{% block title %}{{ client.name }}{% endblock %}
+{% block content %}
+    <c-page-head title="{{ client.name }}">
+        <c-slot name="crumbs"><a href="{% url 'panel:client_list' %}">Clientes</a></c-slot>
+        <c-slot name="subtitle">
+            <span class="mono">{{ client.slug }}</span> · <c-state :on="client.is_active" />
+        </c-slot>
+        {% if perms.clients.change_client %}
+            <c-slot name="actions">
+                <c-button href="{% url 'panel:client_edit' client.pk %}" icon="pencil">Editar</c-button>
+            </c-slot>
+        {% endif %}
+    </c-page-head>
+
+    {# Lo que más se usa, los roles, ocupa dos tercios; los datos del cliente van al costado. #}
+    <div class="detail">
+        <div class="detail-main">
+            <h2>Roles</h2>
+            <p class="muted lead">
+                Con el nombre exacto que envía el cliente. Un rol que no esté aquí no puede obtener token.
+            </p>
+            <div id="roles">{% include "panel/clients/_roles.html" %}</div>
+        </div>
+
+        <aside class="detail-side">
+        <div class="card">
+            <h2>Fuentes permitidas</h2>
+            {% if sources %}
+                <ul class="plain-list">
+                    {% for source in sources %}
+                        <li>
+                            <a href="{% url 'panel:source_detail' source.pk %}">{{ source.name }}</a>
+                            <span class="muted">· {{ source.get_engine_display }}</span>
+                            {% if not source.is_active %}<c-chip>Inactiva</c-chip>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="note warn">Sin fuentes asignadas: ningún rol puede consultar nada.</p>
+            {% endif %}
+        </div>
+        <div class="card">
+            <h2>Orígenes permitidos</h2>
+            {% if client.origin_list %}
+                <ul class="plain-list mono">
+                    {% for origin in client.origin_list %}<li>{{ origin }}</li>{% endfor %}
+                </ul>
+            {% else %}
+                <p class="muted">Ninguno: el chat no se puede llamar desde un navegador.</p>
+            {% endif %}
+        </div>
+        <div class="card">
+            <h2>Credencial</h2>
+            <p class="muted lead">
+                La usa el servidor del cliente para pedir tokens de chat. Glyph guarda solo su
+                huella: el valor se muestra una única vez, al generarla.
+            </p>
+            <div id="credential">{% include "panel/clients/_credential.html" %}</div>
+        </div>
+        </aside>
+    </div>
+{% endblock %}

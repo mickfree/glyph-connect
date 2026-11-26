@@ -1,0 +1,141 @@
+# Catálogo de Centro de Control: viajes y posición de las unidades.
+#
+# BORRADOR SIN REVISAR. Lo redactó Claude el 2026-11-25 a partir de la base local
+# (valores de los enums) y del código de Centro de Control (`web/src/vistas/ModoTurno.tsx`,
+# función `estadoDe`, para la situación en vivo). Falta que alguien que conozca la operación
+# lo corrija; al hacerlo, cambiar `reviewed` a true en cada tabla.
+
+tables:
+  viaje:
+    reviewed: false
+    synonyms: [manifiesto, servicio, despacho]
+    description: >
+      Un viaje de una unidad por una ruta, tomado de un manifiesto del ERP. Los viajes que el
+      centro de control vigila ahora son los de estado 'Siguiendo'. La situación en vivo de un
+      viaje (en tránsito, detenido, sin señal) NO está guardada en esta tabla: se calcula
+      uniendo el viaje en estado 'Siguiendo' con posicion_actual por placa. Sin señal: su
+      última posición tiene más de 30 minutos. En tránsito: emitió en los últimos 30 minutos y
+      su velocidad es mayor que cero. Detenido: emitió en los últimos 30 minutos y su velocidad
+      es cero.
+    columns:
+      id: Identificador interno del viaje.
+      id_manifiesto: Número del manifiesto en el ERP. Es el número con el que la gente nombra el viaje.
+      placa: Placa de la unidad principal (el tracto) que hace el viaje.
+      placas_del_manifiesto: Todas las placas del manifiesto (tracto y carreta), en JSON.
+      nombre_ruta: Nombre de la ruta, con origen y destino. Ejemplo AREQUIPA-LIMA.
+      fecha_manifiesto: Fecha y hora programadas del manifiesto.
+      hora_salida: Hora de salida programada.
+      salida_real: Fecha y hora en que la unidad salió de verdad. Vacío si aún no se registró.
+      llegada_real: Fecha y hora en que llegó a destino. Vacío si aún no llegó.
+      estado:
+        description: Estado del seguimiento en el centro de control. No es la situación en vivo.
+        values:
+          Siguiendo: en seguimiento ahora (viaje vigente)
+          Terminado: llegó y se cerró solo
+          CerradoAMano: lo cerró una persona
+          Cancelado: cancelado
+          Anulado: el manifiesto se anuló en el ERP
+          Interrumpido: el manifiesto se interrumpió
+      estado_erp_nombre:
+        description: Estado del manifiesto en el ERP. No indica si la unidad se mueve.
+        values:
+          CREADO: manifiesto creado
+          RUTA: manifiesto marcado en ruta en el ERP
+      ya_en_ruta: Verdadero si el ERP ya lo daba en ruta cuando empezó el seguimiento.
+      cuenta: Cliente (cuenta) para el que se hace el viaje.
+      contrato: Contrato del cliente.
+      tipo_servicio: Tipo de servicio. Ejemplos NORMAL y EXPRESO.
+      operadores: Conductores del manifiesto según el ERP.
+    relations:
+      - {column: placa, to: posicion_actual.placa}
+      - {column: placa, to: unidad.placa}
+      - {column: ruta_id, to: ruta.id}
+
+  posicion_actual:
+    reviewed: false
+    synonyms: [ubicación, posición, dónde está, GPS]
+    description: >
+      La última posición conocida de cada unidad, una fila por placa. Sirve para saber dónde
+      está una unidad ahora, a qué velocidad va y hace cuánto emitió.
+    columns:
+      placa: Placa de la unidad.
+      fecha_gps: Fecha y hora de la última posición que emitió el GPS.
+      velocidad: Velocidad en km/h en esa última posición. Cero significa detenida.
+      localidad: Localidad de la última posición.
+      distrito: Distrito de la última posición.
+      calle: Calle o vía de la última posición.
+      latitud: Latitud de la última posición.
+      longitud: Longitud de la última posición.
+
+  conductor:
+    reviewed: false
+    synonyms: [chofer, operador, piloto]
+    description: Personas que conducen las unidades, tomadas del ERP.
+    columns:
+      id_empleado: Identificador del empleado en el ERP.
+      nombres: Nombres del conductor.
+      apellidos: Apellidos del conductor.
+      cargo: Cargo según el ERP. No está al día; no sirve para saber quién conduce.
+      estado:
+        description: Si el conductor está vigente.
+        values: {Activo: vigente, Inactivo: dado de baja}
+
+  viaje_conductor:
+    reviewed: false
+    description: Qué conductores van en cada viaje. Une viaje con conductor.
+    relations:
+      - {column: viaje_id, to: viaje.id}
+      - {column: conductor_id_empleado, to: conductor.id_empleado}
+
+  unidad:
+    reviewed: false
+    synonyms: [vehículo, camión, tracto, carreta, placa]
+    description: Los vehículos de la flota, una fila por placa.
+    columns:
+      placa: Placa del vehículo.
+      marca: Marca.
+      modelo: Modelo.
+      tipo: Tipo de vehículo.
+      es_hagemsa: Verdadero si la unidad es propia de Hagemsa; falso si es de un tercero.
+      estado:
+        description: Si la unidad está vigente.
+        values: {Activa: vigente, Inactiva: dada de baja}
+
+examples:
+  - question: ¿Cuántos viajes hay en seguimiento?
+    sql: SELECT count(*) AS viajes_en_seguimiento FROM viaje WHERE estado = 'Siguiendo'
+
+  - question: ¿Cuántos viajes hay en tránsito?
+    sql: >
+      SELECT count(*) AS viajes_en_transito
+      FROM viaje v JOIN posicion_actual p ON p.placa = v.placa
+      WHERE v.estado = 'Siguiendo'
+        AND p.fecha_gps >= now() - interval '30 minutes'
+        AND p.velocidad > 0
+
+  - question: ¿Qué viajes están detenidos ahora?
+    sql: >
+      SELECT v.id_manifiesto AS manifiesto, v.placa AS placa, v.nombre_ruta AS ruta,
+             p.localidad AS localidad, p.fecha_gps AS ultima_posicion
+      FROM viaje v JOIN posicion_actual p ON p.placa = v.placa
+      WHERE v.estado = 'Siguiendo'
+        AND p.fecha_gps >= now() - interval '30 minutes'
+        AND p.velocidad = 0
+      ORDER BY p.fecha_gps
+
+  - question: ¿Qué unidades en seguimiento están sin señal?
+    sql: >
+      SELECT v.id_manifiesto AS manifiesto, v.placa AS placa, v.nombre_ruta AS ruta,
+             p.fecha_gps AS ultima_posicion
+      FROM viaje v LEFT JOIN posicion_actual p ON p.placa = v.placa
+      WHERE v.estado = 'Siguiendo'
+        AND (p.placa IS NULL OR p.fecha_gps < now() - interval '30 minutes')
+
+  - question: ¿Dónde está la unidad VEX-832?
+    sql: >
+      SELECT placa AS placa, localidad AS localidad, distrito AS distrito,
+             velocidad AS velocidad_kmh, fecha_gps AS ultima_posicion
+      FROM posicion_actual WHERE placa = 'VEX-832'
+
+  - question: ¿Cuántos viajes hay por estado?
+    sql: SELECT estado AS estado, count(*) AS viajes FROM viaje GROUP BY estado ORDER BY viajes DESC

@@ -1,0 +1,5 @@
+{% comment %}
+Estado activo o inactivo. Atributos: on (valor booleano), yes y no (textos).
+{% endcomment %}
+<c-vars on="" yes="Activo" no="Inactivo" />
+{% if on %}<c-chip tone="ok">{{ yes }}</c-chip>{% else %}<c-chip>{{ no }}</c-chip>{% endif %}

@@ -1,0 +1,23 @@
+<c-table :rows="page.object_list" :page="page" target="#results">
+    <c-slot name="head">
+        <th>Fecha</th>
+        <th>Motivo</th>
+        <th>Cliente</th>
+        <th>Usuario y rol pedidos</th>
+        <th>Dirección IP</th>
+        <th>Origen</th>
+    </c-slot>
+    {% for failure in page %}
+        <tr>
+            <td class="tight">{{ failure.created_at|date:"d/m/Y H:i:s" }}</td>
+            <td><c-chip tone="bad">{{ failure.get_reason_display|capfirst }}</c-chip></td>
+            <td>{{ failure.client|default:"—" }}</td>
+            <td>{% if failure.user or failure.role %}{{ failure.user|default:"—" }} · {{ failure.role|default:"—" }}{% else %}—{% endif %}</td>
+            <td class="mono">{{ failure.remote_addr|default:"—" }}</td>
+            <td class="mono">{{ failure.origin|default:"—" }}</td>
+        </tr>
+    {% endfor %}
+    <c-slot name="empty">
+        <c-empty title="No hay canjes fallidos con ese filtro" icon="ban" />
+    </c-slot>
+</c-table>

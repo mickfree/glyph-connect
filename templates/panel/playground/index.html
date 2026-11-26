@@ -1,0 +1,37 @@
+{% extends "panel/base.html" %}
+{% load static %}
+{% block title %}Zona de pruebas{% endblock %}
+{% block scripts %}<script src="{% static 'panel/playground.js' %}?v={{ static_version }}" defer></script>{% endblock %}
+{% block content %}
+    <c-page-head title="Zona de pruebas">
+        <c-slot name="subtitle">
+            Pregunta como lo haría un usuario del rol que elijas. Usa el mismo flujo y los mismos
+            permisos que el chat, y muestra cada paso. Las pruebas quedan en la auditoría.
+        </c-slot>
+        <c-slot name="actions">
+            <c-button icon="eraser" hx-post="{% url 'panel:playground_reset' %}" hx-target="#result">Nueva conversación</c-button>
+        </c-slot>
+    </c-page-head>
+
+    {# A la izquierda se pregunta y a la derecha se ve el resultado, sin bajar por la página. #}
+    <div class="playground">
+        {# Lo envía static/panel/playground.js, que muestra en qué paso va mientras responde. #}
+        <form class="playground-form" method="post" action="{% url 'panel:playground' %}"
+              data-stream="{% url 'panel:playground_stream' %}" data-result="#result">
+            {% csrf_token %}
+            <c-field :field="form.role" />
+            <c-field :field="form.mode" />
+            <c-field :field="form.source" />
+            <c-field :field="form.text" />
+            <div class="form-actions">
+                <c-button type="submit" tone="primary" icon="player-play" id="playground-submit">Probar</c-button>
+            </div>
+        </form>
+
+        <div id="result" class="playground-result">
+            <c-empty title="Aquí verás la respuesta" icon="flask">
+                Elige un rol, escribe una pregunta o una consulta y pulsa «Probar».
+            </c-empty>
+        </div>
+    </div>
+{% endblock %}

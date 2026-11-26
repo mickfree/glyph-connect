@@ -1,0 +1,25 @@
+{% comment %}
+Paginador de un listado htmx. Atributos: page (página del Paginator) y target.
+Conserva los filtros de la URL y reemplaza solo el contenedor indicado.
+{% endcomment %}
+<c-vars page target="#results" />
+{% if page.paginator.count %}
+    <div class="pager">
+        <span>{{ page.start_index }}–{{ page.end_index }} de {{ page.paginator.count }}</span>
+        {% if page.paginator.num_pages > 1 %}
+            <div class="actions">
+                {% if page.has_previous %}
+                    <a class="btn small" href="{% querystring page=page.previous_page_number %}"
+                       hx-get="{% querystring page=page.previous_page_number %}"
+                       hx-target="{{ target }}" hx-push-url="true"><c-icon name="chevron-left" />Anterior</a>
+                {% endif %}
+                <span>Página {{ page.number }} de {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}
+                    <a class="btn small" href="{% querystring page=page.next_page_number %}"
+                       hx-get="{% querystring page=page.next_page_number %}"
+                       hx-target="{{ target }}" hx-push-url="true">Siguiente<c-icon name="chevron-right" /></a>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+{% endif %}

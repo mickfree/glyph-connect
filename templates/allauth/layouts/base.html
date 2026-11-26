@@ -1,0 +1,45 @@
+{% load i18n static %}
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{% block head_title %}{% endblock head_title %} · Glyph</title>
+        {% include "panel/_theme.html" %}
+        <link rel="icon" type="image/svg+xml" href="{% static 'panel/favicon.svg' %}?v={{ static_version }}">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+        <link rel="stylesheet" href="{% static 'panel/app.css' %}?v={{ static_version }}">
+        <script src="{% static 'panel/toasts.js' %}?v={{ static_version }}" defer></script>
+        {% block extra_head %}{% endblock extra_head %}
+    </head>
+    <body>
+        <div class="shell">
+            <aside class="side">
+                <div class="hero">
+                    <a class="brand" href="/"><c-logo class="brand-mark" />Glyph</a>
+                    <div class="pitch">
+                        <h2>Pregunta en tus palabras. Responde con tus datos.</h2>
+                        <p>Panel de configuración: fuentes, clientes, roles, permisos y auditoría.</p>
+                    </div>
+                </div>
+            </aside>
+            <div class="panel">
+                <main>
+                    {% block body %}
+                        {% block content %}{% endblock content %}
+                    {% endblock body %}
+                    {% if user.is_authenticated %}
+                        <nav class="account">
+                            <span>{{ user.get_username }}</span>
+                            <a href="{% url 'panel:dashboard' %}">Panel</a>
+                            <a href="{% url 'account_change_password' %}">Cambiar contraseña</a>
+                            <a href="{% url 'account_logout' %}">Salir</a>
+                        </nav>
+                    {% endif %}
+                    {% block extra_body %}{% endblock extra_body %}
+                </main>
+            </div>
+        </div>
+        {% include "panel/_toasts.html" %}
+    </body>
+</html>

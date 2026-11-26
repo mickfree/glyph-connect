@@ -1,0 +1,51 @@
+{# Editor del permiso de una tabla, desplegado dentro de la matriz. #}
+<tbody id="perm-{{ table.pk }}">
+    <tr class="open">
+        <td class="mono" colspan="3"><strong>{{ table.name }}</strong></td>
+    </tr>
+    <tr class="editor-row">
+        <td colspan="3">
+            <form class="editor" hx-post="{% url 'panel:table_permission' role.pk table.pk %}"
+                  hx-target="#perm-{{ table.pk }}" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
+                <div class="modes">
+                    <label class="check">
+                        <input type="radio" name="mode" value="none" {% if not table.granted_count %}checked{% endif %}>
+                        Sin acceso
+                    </label>
+                    <label class="check">
+                        <input type="radio" name="mode" value="some"
+                               {% if table.granted_count and not table.permission.all_columns %}checked{% endif %}>
+                        Solo las columnas marcadas
+                    </label>
+                    <label class="check">
+                        <input type="radio" name="mode" value="all" {% if table.permission.all_columns %}checked{% endif %}>
+                        Todas, incluidas las que se agreguen después
+                    </label>
+                </div>
+                {% if columns %}
+                    <div class="columns">
+                        <div class="checks">
+                            {% for column in columns %}
+                                <label class="mono">
+                                    <input type="checkbox" name="columns" value="{{ column.pk }}"
+                                           {% if column.pk in chosen or table.permission.all_columns %}checked{% endif %}>
+                                    {{ column.name }}
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% else %}
+                    <p class="note warn gap">Esta tabla no tiene columnas registradas.</p>
+                {% endif %}
+                <div class="actions">
+                    <c-button type="submit" tone="primary" small="true" icon="check">Guardar</c-button>
+                    <c-button small="true" hx-get="{% url 'panel:table_permission' role.pk table.pk %}"
+                              hx-target="#perm-{{ table.pk }}" hx-swap="outerHTML">Cancelar</c-button>
+                    {% if columns %}
+                        <button class="linklike" type="button" data-check-all='input[name="columns"]'>Marcar todas o ninguna</button>
+                    {% endif %}
+                </div>
+            </form>
+        </td>
+    </tr>
+</tbody>

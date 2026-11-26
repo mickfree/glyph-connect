@@ -1,0 +1,6 @@
+{# Aplica el tema guardado antes de pintar la página, para que no parpadee. Sin nada guardado, claro. #}
+<script>
+    try {
+        if (localStorage.getItem("glyph-theme") === "dark") document.documentElement.dataset.theme = "dark";
+    } catch (error) { /* Sin almacenamiento disponible se queda el tema claro. */ }
+</script>

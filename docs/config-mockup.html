@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuración del asistente (maqueta)</title>
+<style>
+  :root {
+    --fondo: #f5f4f1; --panel: #ffffff; --borde: #dcd9d2; --texto: #1f1d1a; --tenue: #6b675f;
+    --acento: #b3261e; --acento-suave: #fbe9e7; --ok: #1e7b45; --ok-suave: #e3f3ea;
+    --no: #a12a22; --no-suave: #fbe6e4; --aviso: #8a5a00; --aviso-suave: #fff3d6; --codigo: #f0eee9;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #171614; --panel: #201f1c; --borde: #37352f; --texto: #ece9e2; --tenue: #a09b90;
+      --acento: #ff8a80; --acento-suave: #3a211f; --ok: #7bd49f; --ok-suave: #1c3326;
+      --no: #ff9a90; --no-suave: #3b1f1c; --aviso: #f2c063; --aviso-suave: #3a2f14; --codigo: #2a2925;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--fondo); color: var(--texto);
+    font: 15px/1.5 system-ui, "Segoe UI", sans-serif; }
+  header { padding: 20px 24px 12px; max-width: 1180px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  header p { margin: 0; color: var(--tenue); max-width: 75ch; }
+  .maqueta { display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 99px;
+    background: var(--aviso-suave); color: var(--aviso); font-size: 13px; }
+  .marco { display: grid; grid-template-columns: 230px 1fr; gap: 20px; max-width: 1180px;
+    margin: 0 auto; padding: 12px 24px 48px; }
+  nav { display: flex; flex-direction: column; gap: 4px; position: sticky; top: 12px; align-self: start; }
+  nav button { text-align: left; padding: 10px 12px; border: 1px solid transparent; border-radius: 8px;
+    background: none; color: var(--texto); font: inherit; cursor: pointer; }
+  nav button small { display: block; color: var(--tenue); font-size: 12px; }
+  nav button:hover { background: var(--panel); }
+  nav button.activo { background: var(--panel); border-color: var(--borde); box-shadow: inset 3px 0 0 var(--acento); }
+  main > section { display: none; }
+  main > section.activo { display: block; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  .explica { color: var(--tenue); margin: 0 0 16px; max-width: 75ch; }
+  .tarjeta { background: var(--panel); border: 1px solid var(--borde); border-radius: 10px;
+    padding: 16px; margin-bottom: 14px; }
+  .tarjeta h3 { margin: 0 0 10px; font-size: 16px; }
+  .rejilla { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+  th { color: var(--tenue); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  tr:last-child td { border-bottom: 0; }
+  code, pre { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  code { background: var(--codigo); padding: 1px 5px; border-radius: 4px; }
+  pre { background: var(--codigo); padding: 12px; border-radius: 8px; overflow-x: auto; margin: 8px 0 0; white-space: pre-wrap; }
+  .chip { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px;
+    background: var(--codigo); margin: 2px 4px 2px 0; }
+  .chip.ok { background: var(--ok-suave); color: var(--ok); }
+  .chip.no { background: var(--no-suave); color: var(--no); }
+  .chip.aviso { background: var(--aviso-suave); color: var(--aviso); }
+  label.marca { display: inline-flex; align-items: center; gap: 6px; margin-right: 16px; cursor: pointer; }
+  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--acento); }
+  select, input[type=text] { font: inherit; padding: 6px 8px; border: 1px solid var(--borde);
+    border-radius: 6px; background: var(--panel); color: var(--texto); }
+  .fila { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .campo { display: grid; grid-template-columns: 170px 1fr; gap: 6px 12px; font-size: 14px; }
+  .campo dt { color: var(--tenue); } .campo dd { margin: 0; }
+  .nota { font-size: 13px; color: var(--tenue); margin: 10px 0 0; }
+  .preguntas { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .preguntas button { text-align: left; padding: 9px 12px; border: 1px solid var(--borde); border-radius: 8px;
+    background: var(--panel); color: var(--texto); font: inherit; cursor: pointer; }
+  .preguntas button.activo { border-color: var(--acento); background: var(--acento-suave); }
+  ol.pasos { list-style: none; margin: 0; padding: 0; counter-reset: paso; }
+  ol.pasos li { counter-increment: paso; position: relative; padding: 10px 12px 10px 46px;
+    border: 1px solid var(--borde); border-radius: 8px; margin-bottom: 8px; background: var(--panel); }
+  ol.pasos li::before { content: counter(paso); position: absolute; left: 12px; top: 10px; width: 24px; height: 24px;
+    border-radius: 50%; background: var(--codigo); text-align: center; line-height: 24px; font-size: 13px; font-weight: 600; }
+  ol.pasos li.ok { border-left: 4px solid var(--ok); }
+  ol.pasos li.no { border-left: 4px solid var(--no); background: var(--no-suave); }
+  ol.pasos li.omitido { opacity: .45; }
+  ol.pasos b { display: block; }
+  .respuesta { padding: 12px 14px; border-radius: 10px; margin-top: 10px; }
+  .respuesta.ok { background: var(--ok-suave); } .respuesta.no { background: var(--no-suave); }
+  @media (max-width: 760px) {
+    .marco { grid-template-columns: 1fr; padding: 12px 16px 40px; }
+    nav { position: static; flex-direction: row; overflow-x: auto; }
+    nav button { white-space: nowrap; } nav button small { display: none; }
+    .campo { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Configuración del asistente</h1>
+  <p>Así se vería el panel de administración del servicio de chat: qué bases existen, qué sistema puede
+     usar cuáles, qué ve cada rol, y cómo se le explica cada tabla al modelo.</p>
+  <span class="maqueta">Material introductorio, no es el diseño del panel: datos de ejemplo, nada se guarda ni se conecta a ninguna base</span>
+</header>
+
+<div class="marco">
+  <nav id="menu"></nav>
+  <main>
+    <section id="s-fuentes">
+      <h2>1. Fuentes de datos</h2>
+      <p class="explica">Cada base se registra una sola vez. El servicio se conecta con un usuario de solo
+        lectura, y la contraseña no se guarda aquí: solo el nombre de la variable de entorno que la contiene.</p>
+      <div class="tarjeta rejilla"><table id="t-fuentes"></table></div>
+      <p class="nota">Una fuente recién registrada no la puede usar nadie hasta que se asigne a un cliente (paso 2).</p>
+    </section>
+
+    <section id="s-clientes">
+      <h2>2. Clientes</h2>
+      <p class="explica">Un cliente es un sistema que consume el chat. Aquí se marca a mano qué fuentes puede
+        tocar. Prueba a desmarcar una y ve al paso 5 para ver el efecto.</p>
+      <div id="l-clientes"></div>
+      <p class="nota">Los orígenes permitidos solo los respeta el navegador; la seguridad real es la credencial,
+        con la que el backend del cliente pide un token de chat para cada usuario.</p>
+    </section>
+
+    <section id="s-permisos">
+      <h2>3. Roles y permisos</h2>
+      <p class="explica">Los usuarios y sus roles viven en la base de cada sistema. Aquí solo se registra el
+        nombre del rol tal como lo envía el cliente, y qué tablas y columnas puede ver. Lo no marcado está denegado.</p>
+      <div class="fila">
+        <label>Cliente <select id="sel-cliente-p"></select></label>
+        <label>Rol <select id="sel-rol-p"></select></label>
+      </div>
+      <div id="l-permisos"></div>
+    </section>
+
+    <section id="s-catalogo">
+      <h2>4. Catálogo</h2>
+      <p class="explica">Es lo que hace que el bot entienda preguntas coloquiales: por cada tabla permitida se
+        describe qué es, cómo se une con otras, qué significan sus códigos y cómo la llama la gente.</p>
+      <div class="tarjeta">
+        <h3><code>ochg_op_manifiesto</code> <span class="chip">extranet</span></h3>
+        <dl class="campo">
+          <dt>Descripción</dt><dd>Un manifiesto por viaje programado <span class="chip aviso">por confirmar</span></dd>
+          <dt>Cómo le dicen</dt><dd><span class="chip">viaje</span><span class="chip">despacho</span><span class="chip">salida</span><span class="chip">manifiesto</span></dd>
+          <dt>Se une con</dt><dd>
+            <code>idprogramacion</code> → <code>ochg_op_programacion</code><br>
+            <code>idruta</code> → <code>ochg_op_ruta</code><br>
+            <code>idcuenta</code> → <code>ochg_ge_cuenta</code> <span class="chip aviso">¿o ochg_cuenta? por decidir</span></dd>
+          <dt>Códigos</dt><dd><code>estado</code> (tinyint): significado de cada valor <span class="chip aviso">por sacar del PHP</span></dd>
+          <dt>Reglas</dt><dd>Exigir filtro de fecha · Unir siempre por id, nunca por texto · Máximo 200 filas</dd>
+          <dt>Columnas ocultas</dt><dd>Las que no se marquen en el paso 3 no existen para el modelo</dd>
+        </dl>
+      </div>
+      <div class="tarjeta">
+        <h3>Ejemplos pregunta → consulta</h3>
+        <p class="explica" style="margin-bottom:6px">Cada consulta correcta se guarda como ejemplo. En preguntas
+          parecidas, el modelo recibe los más similares. Así mejora con el uso, sin reentrenar nada.</p>
+        <pre>"cuántos viajes salieron ayer para Las Bambas"
+→ SELECT COUNT(*) FROM ochg_op_manifiesto m
+  JOIN ochg_op_ruta r ON r.idruta = m.idruta
+  WHERE DATE(m.fechasalida) = CURDATE() - INTERVAL 1 DAY AND r.nombre LIKE '%Bambas%'</pre>
+        <p class="nota">Consulta ilustrativa: los nombres de columna reales se toman del esquema.</p>
+      </div>
+    </section>
+
+    <section id="s-probar">
+      <h2>5. Probar</h2>
+      <p class="explica">Elige quién pregunta y qué pregunta. Se muestra cada control por el que pasa el mensaje
+        y dónde se detiene. Cambia permisos en los pasos 2 y 3 y vuelve para ver la diferencia.</p>
+      <div class="fila">
+        <label>Cliente <select id="sel-cliente-t"></select></label>
+        <label>Rol <select id="sel-rol-t"></select></label>
+      </div>
+      <div class="preguntas" id="l-preguntas"></div>
+      <ol class="pasos" id="l-pasos"></ol>
+      <div id="respuesta"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+// ---------- Datos de ejemplo ----------
+const fuentes = [
+  { id: 'centro_control', motor: 'PostgreSQL 18', usuario: 'chat_lectura', secreto: 'CC_DB_CLAVE', timeout: 10, filas: 200 },
+  { id: 'extranet', motor: 'MySQL 5.7', usuario: 'chat_lectura', secreto: 'EXTRANET_DB_CLAVE', timeout: 15, filas: 200 },
+  { id: 'alison', motor: 'por definir', usuario: 'chat_lectura', secreto: 'ALISON_DB_CLAVE', timeout: 10, filas: 200 },
+];
+const objetos = {
+  centro_control: [
+    { n: 'posicion_actual', cols: ['placa', 'latitud', 'longitud', 'velocidad', 'fecha'] },
+    { n: 'viaje', cols: ['id', 'placa', 'ruta', 'estado', 'salida_real'] },
+    { n: 'alerta', cols: ['id', 'placa', 'tipo', 'estado', 'fecha'] },
+    { n: 'conductor', cols: ['nombre', 'estado', 'dni', 'telefono'] },
+    { n: 'riesgo_viaje_dia', cols: ['conductor', 'dia', 'puntaje'] },
+  ],
+  extranet: [
+    { n: 'ochg_op_manifiesto', cols: ['idmanifiesto', 'idruta', 'estado', 'fechasalida'] },
+    { n: 'ochg_op_programacion', cols: ['idprogramacion', 'fecha', 'estado'] },
+    { n: 'ochg_pl_planilladetalle', cols: ['idplanilladetalle', 'idcolaborador', 'neto'] },
+  ],
+  alison: [{ n: 'inventario', cols: ['codigo', 'descripcion', 'stock'] }],
+};
+const clientes = [
+  { id: 'cc', nombre: 'Centro de Control', origenes: ['http://localhost:5173', 'https://(dominio de producción)'],
+    fuentes: { centro_control: true, extranet: true, alison: false }, roles: ['Operador', 'Administrador'] },
+  { id: 'portal', nombre: 'Portal de clientes (futuro)', origenes: ['https://(extranet)'],
+    fuentes: { centro_control: false, extranet: true, alison: false }, roles: ['Cliente'] },
+];
+// permisos[cliente][rol]["fuente.objeto"] = lista de columnas permitidas
+const T = (f, o) => objetos[f].find(x => x.n === o).cols.slice();
+const permisos = {
+  cc: {
+    Operador: {
+      'centro_control.posicion_actual': T('centro_control', 'posicion_actual'),
+      'centro_control.viaje': T('centro_control', 'viaje'),
+      'centro_control.alerta': T('centro_control', 'alerta'),
+      'centro_control.conductor': ['nombre', 'estado'],
+      'extranet.ochg_op_manifiesto': T('extranet', 'ochg_op_manifiesto'),
+    },
+    Administrador: {
+      'centro_control.posicion_actual': T('centro_control', 'posicion_actual'),
+      'centro_control.viaje': T('centro_control', 'viaje'),
+      'centro_control.alerta': T('centro_control', 'alerta'),
+      'centro_control.conductor': T('centro_control', 'conductor'),
+      'centro_control.riesgo_viaje_dia': T('centro_control', 'riesgo_viaje_dia'),
+      'extranet.ochg_op_manifiesto': T('extranet', 'ochg_op_manifiesto'),
+      'extranet.ochg_op_programacion': T('extranet', 'ochg_op_programacion'),
+    },
+  },
+  portal: { Cliente: { 'extranet.ochg_op_manifiesto': ['idmanifiesto', 'estado', 'fechasalida'] } },
+};
+const preguntas = [
+  { t: '“oe, ¿dónde anda la V3A-725?”', canon: '¿Cuál es la última posición de la placa V3A-725?',
+    usa: [['centro_control', 'posicion_actual', ['placa', 'latitud', 'longitud', 'fecha']]],
+    sql: "SELECT placa, latitud, longitud, fecha FROM posicion_actual WHERE placa = 'V3A-725' LIMIT 1" },
+  { t: '“¿cuántos viajes salieron ayer?”', canon: '¿Cuántos manifiestos tienen fecha de salida ayer?',
+    usa: [['extranet', 'ochg_op_manifiesto', ['idmanifiesto', 'fechasalida']]],
+    sql: 'SELECT COUNT(*) FROM ochg_op_manifiesto WHERE DATE(fechasalida) = CURDATE() - INTERVAL 1 DAY' },
+  { t: '“¿qué choferes están más riesgosos este mes?”', canon: '¿Qué conductores tienen el mayor puntaje de riesgo este mes?',
+    usa: [['centro_control', 'riesgo_viaje_dia', ['conductor', 'dia', 'puntaje']]],
+    sql: "SELECT conductor, SUM(puntaje) FROM riesgo_viaje_dia WHERE dia >= date_trunc('month', now()) GROUP BY conductor ORDER BY 2 DESC LIMIT 10" },
+  { t: '“pásame el celular del chofer Quispe”', canon: '¿Cuál es el teléfono del conductor de apellido Quispe?',
+    usa: [['centro_control', 'conductor', ['nombre', 'telefono']]],
+    sql: "SELECT nombre, telefono FROM conductor WHERE nombre ILIKE '%Quispe%' LIMIT 20" },
+  { t: '“¿cuánto ganó Juan Pérez el mes pasado?”', canon: '¿Cuál fue el neto de planilla del colaborador Juan Pérez el mes pasado?',
+    usa: [['extranet', 'ochg_pl_planilladetalle', ['idcolaborador', 'neto']]],
+    sql: 'SELECT neto FROM ochg_pl_planilladetalle WHERE …' },
+  { t: '“¿cuánto stock hay en alison?”', canon: '¿Cuál es el stock del inventario en la base alison?',
+    usa: [['alison', 'inventario', ['codigo', 'stock']]],
+    sql: 'SELECT codigo, stock FROM inventario LIMIT 200' },
+];
+
+// ---------- Navegación ----------
+const secciones = [
+  ['fuentes', '1. Fuentes', 'Qué bases existen'], ['clientes', '2. Clientes', 'Qué sistema usa cuáles'],
+  ['permisos', '3. Roles y permisos', 'Qué ve cada rol'], ['catalogo', '4. Catálogo', 'Cómo se le explica al modelo'],
+  ['probar', '5. Probar', 'Ver los controles en acción'],
+];
+const $ = id => document.getElementById(id);
+const estado = { seccion: 'fuentes', clienteP: 'cc', rolP: 'Operador', clienteT: 'cc', rolT: 'Operador', pregunta: 0 };
+
+function pintarMenu() {
+  $('menu').innerHTML = secciones.map(([id, t, s]) =>
+    `<button data-s="${id}" class="${estado.seccion === id ? 'activo' : ''}">${t}<small>${s}</small></button>`).join('');
+  secciones.forEach(([id]) => $('s-' + id).classList.toggle('activo', estado.seccion === id));
+}
+$('menu').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  estado.seccion = b.dataset.s; pintarMenu(); if (estado.seccion === 'probar') pintarPrueba();
+});
+
+// ---------- 1. Fuentes ----------
+$('t-fuentes').innerHTML = '<tr><th>Fuente</th><th>Motor</th><th>Usuario</th><th>Clave (variable)</th><th>Timeout</th><th>Máx. filas</th></tr>' +
+  fuentes.map(f => `<tr><td><code>${f.id}</code></td><td>${f.motor}</td><td>${f.usuario} <span class="chip ok">solo lectura</span></td>
+    <td><code>${f.secreto}</code></td><td>${f.timeout} s</td><td>${f.filas}</td></tr>`).join('');
+
+// ---------- 2. Clientes ----------
+function pintarClientes() {
+  $('l-clientes').innerHTML = clientes.map(c => `<div class="tarjeta"><h3>${c.nombre}</h3>
+    <dl class="campo">
+      <dt>Orígenes permitidos</dt><dd>${c.origenes.map(o => `<code>${o}</code>`).join(' ')}</dd>
+      <dt>Credencial</dt><dd><code>••••••••••••</code> <span class="chip">se muestra una sola vez al crearla</span></dd>
+      <dt>Roles que envía</dt><dd>${c.roles.map(r => `<span class="chip">${r}</span>`).join('')}</dd>
+      <dt>Fuentes permitidas</dt><dd>${fuentes.map(f => `<label class="marca"><input type="checkbox" data-c="${c.id}" data-f="${f.id}"
+        ${c.fuentes[f.id] ? 'checked' : ''}> ${f.id}</label>`).join('')}</dd>
+    </dl></div>`).join('');
+}
+$('l-clientes').addEventListener('change', e => {
+  const { c, f } = e.target.dataset; if (!c) return;
+  clientes.find(x => x.id === c).fuentes[f] = e.target.checked; pintarPermisos();
+});
+
+// ---------- 3. Permisos ----------
+function llenarSelectores(selC, selR, claveC, claveR, alCambiar) {
+  $(selC).innerHTML = clientes.map(c => `<option value="${c.id}">${c.nombre}</option>`).join('');
+  const roles = () => clientes.find(c => c.id === estado[claveC]).roles;
+  const pintarRoles = () => { $(selR).innerHTML = roles().map(r => `<option>${r}</option>`).join(''); $(selR).value = estado[claveR]; };
+  $(selC).value = estado[claveC]; pintarRoles();
+  $(selC).onchange = () => { estado[claveC] = $(selC).value; estado[claveR] = roles()[0]; pintarRoles(); alCambiar(); };
+  $(selR).onchange = () => { estado[claveR] = $(selR).value; alCambiar(); };
+}
+function pintarPermisos() {
+  const cli = clientes.find(c => c.id === estado.clienteP);
+  const p = (permisos[cli.id][estado.rolP] ||= {});
+  $('l-permisos').innerHTML = fuentes.map(f => {
+    if (!cli.fuentes[f.id]) return `<div class="tarjeta"><h3><code>${f.id}</code> <span class="chip no">no asignada a este cliente</span></h3>
+      <p class="nota" style="margin:0">Ningún rol de ${cli.nombre} puede verla. Se asigna en el paso 2.</p></div>`;
+    return `<div class="tarjeta rejilla"><h3><code>${f.id}</code></h3><table><tr><th>Tabla</th><th>Acceso</th><th>Columnas permitidas</th></tr>` +
+      objetos[f.id].map(o => { const k = f.id + '.' + o.n, on = !!p[k];
+        return `<tr><td><code>${o.n}</code></td>
+          <td><label class="marca"><input type="checkbox" data-k="${k}" ${on ? 'checked' : ''}> ${on ? 'Permitida' : 'Denegada'}</label></td>
+          <td>${on ? o.cols.map(col => `<label class="marca"><input type="checkbox" data-k="${k}" data-col="${col}"
+            ${p[k].includes(col) ? 'checked' : ''}> ${col}</label>`).join('') : '<span class="nota">—</span>'}</td></tr>`; }).join('') +
+      '</table></div>';
+  }).join('');
+}
+$('l-permisos').addEventListener('change', e => {
+  const { k, col } = e.target.dataset; if (!k) return;
+  const p = permisos[estado.clienteP][estado.rolP]; const [f, o] = k.split('.');
+  if (col) { p[k] = e.target.checked ? [...p[k], col] : p[k].filter(x => x !== col); }
+  else if (e.target.checked) p[k] = T(f, o); else delete p[k];
+  pintarPermisos();
+});
+
+// ---------- 5. Probar ----------
+function pintarPrueba() {
+  $('l-preguntas').innerHTML = preguntas.map((q, i) =>
+    `<button data-i="${i}" class="${i === estado.pregunta ? 'activo' : ''}">${q.t}</button>`).join('');
+  const cli = clientes.find(c => c.id === estado.clienteT), rol = estado.rolT;
+  const p = (permisos[cli.id] || {})[rol] || {}, q = preguntas[estado.pregunta];
+  const [f, o, cols] = q.usa[0], k = f + '.' + o;
+  const pasos = []; let corte = null;
+  const paso = (titulo, detalle, ok = true) => { pasos.push({ titulo, detalle, clase: corte ? 'omitido' : ok ? 'ok' : 'no' }); if (!ok && !corte) corte = detalle; };
+
+  paso('Identidad', `El token dice: cliente <b style="display:inline">${cli.nombre}</b>, rol <b style="display:inline">${rol}</b>. No se toma de lo que escriba el usuario.`);
+  paso('Reescritura', `Un modelo económico convierte el mensaje en: <i>${q.canon}</i>`);
+  paso('Fuentes del cliente', cli.fuentes[f] ? `<code>${f}</code> está asignada a ${cli.nombre}.`
+    : `<code>${f}</code> no está asignada a ${cli.nombre}. El modelo ni sabe que existe.`, !!cli.fuentes[f]);
+  paso('Esquema visible para el rol', p[k] ? `El modelo recibe <code>${o}</code> con las columnas: ${p[k].map(c => `<code>${c}</code>`).join(' ')}`
+    : `<code>${o}</code> no está permitida para ${rol}. No se incluye en lo que ve el modelo.`, !!p[k]);
+  paso('Consulta generada', `<pre>${q.sql}</pre>`);
+  const faltan = p[k] ? cols.filter(c => !p[k].includes(c)) : [];
+  paso('Validación', faltan.length ? `Rechazada: usa columnas no permitidas (${faltan.map(c => `<code>${c}</code>`).join(' ')}).`
+    : 'Solo <code>SELECT</code>, solo tablas y columnas permitidas, con <code>LIMIT</code>.', !faltan.length);
+  paso('Ejecución', 'Con el usuario de solo lectura de la fuente, timeout y tope de filas.');
+  paso('Auditoría', 'Se registra quién preguntó, qué consulta se ejecutó y cuántas filas devolvió.');
+
+  $('l-pasos').innerHTML = pasos.map(s => `<li class="${s.clase}"><b>${s.titulo}</b>${s.detalle}</li>`).join('');
+  $('respuesta').innerHTML = corte
+    ? `<div class="respuesta no"><b>El bot responde:</b> “No tengo acceso a esa información con tu perfil.”<br><span class="nota">El intento también queda en la auditoría.</span></div>`
+    : `<div class="respuesta ok"><b>El bot responde</b> con los datos de la consulta, redactados en lenguaje natural.</div>`;
+}
+$('l-preguntas').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; estado.pregunta = +b.dataset.i; pintarPrueba();
+});
+
+pintarMenu(); pintarClientes();
+llenarSelectores('sel-cliente-p', 'sel-rol-p', 'clienteP', 'rolP', pintarPermisos);
+llenarSelectores('sel-cliente-t', 'sel-rol-t', 'clienteT', 'rolT', pintarPrueba);
+pintarPermisos(); pintarPrueba();
+</script>
+</body>
+</html>

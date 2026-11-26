@@ -1,0 +1,11 @@
+{% extends "panel/base.html" %}
+{% block title %}Preguntas{% endblock %}
+{% block content %}
+    <c-page-head title="Preguntas">
+        <c-slot name="subtitle">Cada pregunta hecha al chat y cómo terminó. Se guarda el SQL y cuántas filas devolvió, nunca las filas.</c-slot>
+    </c-page-head>
+
+    <c-filters :filter="filter" url="{% url 'panel:question_list' %}" />
+
+    <div id="results">{% include "panel/audit/_questions.html" %}</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "panel/base.html" %}
+{% block title %}Clientes{% endblock %}
+{% block content %}
+    <c-page-head title="Clientes y roles">
+        <c-slot name="subtitle">Sistemas que usan el chat. Cada uno ve solo las fuentes que se le asignan.</c-slot>
+        {% if perms.clients.add_client %}
+            <c-slot name="actions">
+                <c-button href="{% url 'panel:client_create' %}" tone="primary" icon="plus">Nuevo cliente</c-button>
+            </c-slot>
+        {% endif %}
+    </c-page-head>
+
+    <c-filters :filter="filter" url="{% url 'panel:client_list' %}" />
+
+    <div id="results">{% include "panel/clients/_list.html" %}</div>
+{% endblock %}

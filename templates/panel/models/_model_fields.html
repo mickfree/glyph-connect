@@ -1,0 +1,22 @@
+{% comment %}
+Campos de modelo de cada paso. Al cargar la página, y cada vez que cambian el proveedor o la
+clave, se piden de nuevo con la lista de modelos del proveedor (vista profile_models): con lista
+son desplegables; sin ella, texto. «refresh» marca la respuesta de esa vista, que ya no se pide
+sola al cargar (si no, se pediría sin fin).
+{% endcomment %}
+<div id="model-fields" class="model-fields"
+     hx-post="{% if profile %}{% url 'panel:profile_models' profile.pk %}{% else %}{% url 'panel:profile_models' %}{% endif %}"
+     hx-trigger="{% if not refresh %}load, {% endif %}change from:#id_provider, input changed delay:700ms from:#id_api_key"
+     hx-include="closest form" hx-target="this" hx-swap="outerHTML" hx-sync="this:replace">
+    <p class="models-note {% if form.available is not None %}ok{% else %}warn{% endif %}">
+        <span class="htmx-indicator"><i class="ti ti-loader-2" aria-hidden="true"></i> Cargando los modelos del proveedor…</span>
+        {% if form.available is not None %}
+            <span><i class="ti ti-list-check" aria-hidden="true"></i> {{ form.available|length }} modelo{{ form.available|length|pluralize }} disponible{{ form.available|length|pluralize }} con esta clave: elígelos de la lista.</span>
+        {% elif form.models_note %}
+            <span><i class="ti ti-key" aria-hidden="true"></i> {{ form.models_note }}</span>
+        {% endif %}
+    </p>
+    {% for field in form.model_fields %}
+        <c-field :field="field" />
+    {% endfor %}
+</div>

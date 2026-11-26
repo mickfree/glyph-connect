@@ -1,0 +1,7 @@
+{% comment %}
+Desenlace de una pregunta de la auditoría. Atributo: question.
+{% endcomment %}
+<c-vars question />
+{% if question.outcome == "answered" %}<c-chip tone="ok">{{ question.get_outcome_display|capfirst }}</c-chip>
+{% elif question.outcome == "failed" %}<c-chip tone="bad">{{ question.get_outcome_display|capfirst }}</c-chip>
+{% else %}<c-chip tone="warn">{{ question.get_outcome_display|capfirst }}</c-chip>{% endif %}

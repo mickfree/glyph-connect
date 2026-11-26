@@ -1,0 +1,23 @@
+{% comment %}
+Barra de filtros de un listado, a partir de un FilterSet de django-filter.
+Pide el fragmento con htmx al cambiar cualquier filtro o al escribir en un buscador.
+Atributos: filter (el FilterSet), url, target (contenedor a reemplazar).
+La ranura admite campos extra, por ejemplo uno oculto.
+{% endcomment %}
+<c-vars filter url="" target="#results" />
+<form class="toolbar" method="get" action="{{ url }}" hx-get="{{ url }}" hx-target="{{ target }}"
+      hx-push-url="true" {{ attrs }}
+      hx-trigger="change, input changed delay:300ms from:find input[type=search], submit">
+    {{ slot }}
+    {% for field in filter.form %}
+        {% if field.name == "q" %}
+            <c-field :field="field" bare="true" class="grow" />
+        {% else %}
+            <c-field :field="field" />
+        {% endif %}
+    {% endfor %}
+    {% if filter.form.fields|length > 1 %}
+        <c-button :href="url" icon="x">Limpiar</c-button>
+    {% endif %}
+    <span class="htmx-indicator">Buscando…</span>
+</form>

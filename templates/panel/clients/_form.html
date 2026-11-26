@@ -1,0 +1,5 @@
+{% if client %}
+    <c-model-form :form="form" action="{% url 'panel:client_edit' client.pk %}" cancel="{% url 'panel:client_detail' client.pk %}" />
+{% else %}
+    <c-model-form :form="form" action="{% url 'panel:client_create' %}" cancel="{% url 'panel:client_list' %}" />
+{% endif %}

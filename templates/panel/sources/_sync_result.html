@@ -1,0 +1,7 @@
+{# El resumen de la lectura sale como aviso flotante; aquí solo lo que conviene leer con calma. #}
+{% if result.missing %}
+    <p class="note warn">
+        Registrado en Glyph pero ya no está en la fuente (no se borró):
+        <span class="mono">{{ result.missing|join:", " }}</span>
+    </p>
+{% endif %}

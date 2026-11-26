@@ -1,0 +1,11 @@
+{% extends "panel/base.html" %}
+{% block title %}{% if source %}Editar {{ source.name }}{% else %}Nueva fuente{% endif %}{% endblock %}
+{% block content %}
+    <c-page-head title="{% if source %}Editar fuente{% else %}Nueva fuente{% endif %}">
+        <c-slot name="crumbs">
+            <a href="{% url 'panel:source_list' %}">Fuentes</a>{% if source %} / <a href="{% url 'panel:source_detail' source.pk %}">{{ source.name }}</a>{% endif %}
+        </c-slot>
+        <c-slot name="subtitle">La clave no se guarda aquí: solo el nombre de la variable de entorno que la contiene.</c-slot>
+    </c-page-head>
+    <div id="form">{% include "panel/sources/_form.html" %}</div>
+{% endblock %}

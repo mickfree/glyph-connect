@@ -1,0 +1,91 @@
+{% if reset %}
+    <p class="note">Conversación olvidada: la siguiente pregunta empieza sin contexto.</p>
+{% elif not result %}
+    <div class="note bad">
+        {% for field in form %}{% for error in field.errors %}<p>{{ field.label|capfirst }}: {{ error }}</p>{% endfor %}{% endfor %}
+        {{ form.non_field_errors }}
+    </div>
+{% else %}
+    <h2>
+        Respuesta
+        {% if result.outcome == "answered" %}<c-chip tone="ok">{{ log.get_outcome_display|capfirst }}</c-chip>
+        {% elif result.outcome == "failed" %}<c-chip tone="bad">{{ log.get_outcome_display|capfirst }}</c-chip>
+        {% else %}<c-chip tone="warn">{{ log.get_outcome_display|capfirst }}</c-chip>{% endif %}
+    </h2>
+    <p class="caption">
+        {{ role }} · {{ duration_ms }} ms
+        {% if result.usages %}· {{ input_tokens }} tokens de entrada, {{ output_tokens }} de salida{% endif %}
+        {% if history_used %}· con {{ history_used }} mensaje{{ history_used|pluralize }} de contexto{% endif %}
+        · <a href="{% url 'panel:question_detail' log.pk %}">ver en la auditoría</a>
+    </p>
+
+    <p class="caption">Lo que vería el usuario</p>
+    <p class="note answer">{{ result.message|linebreaksbr }}</p>
+    {% if result.detail %}
+        <p class="caption">Motivo interno (el usuario no lo ve)</p>
+        <p class="note {% if result.outcome == 'failed' %}bad{% else %}warn{% endif %}">{{ result.detail }}</p>
+    {% endif %}
+
+    {% if result.columns %}
+        <p class="caption">
+            {{ result.rows|length }} fila{{ result.rows|length|pluralize }}{% if result.truncated %} (recortado por el tope de la fuente){% endif %}.
+            Las filas no se guardan.
+        </p>
+        <div class="table-wrap result-table">
+            <table>
+                <thead><tr>{% for column in result.columns %}<th>{{ column }}</th>{% endfor %}</tr></thead>
+                <tbody>
+                    {% for row in result.rows %}
+                        <tr>{% for value in row %}<td>{% if value is None %}<span class="muted">—</span>{% else %}{{ value }}{% endif %}</td>{% endfor %}</tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    {% if result.steps %}
+        <div class="section">
+            <h2>Pasos del flujo</h2>
+            {% if result.rewritten %}<p class="caption">Pregunta original: «{{ result.question }}»</p>{% endif %}
+            <ol class="steps">
+                {% for step in result.steps %}
+                    <li>
+                        <h3>
+                            {{ step.name }}
+                            <span class="muted">
+                                {% if step.model %}· <span class="mono">{{ step.model }}</span> · {{ step.input_tokens }} + {{ step.output_tokens }} tokens{% endif %}
+                                {% if step.elapsed_ms %}· {{ step.elapsed_ms }} ms{% endif %}
+                            </span>
+                        </h3>
+                        <pre class="sql">{{ step.detail }}</pre>
+                    </li>
+                {% endfor %}
+            </ol>
+        </div>
+    {% endif %}
+
+    {% if attempts %}
+        <div class="section">
+            <h2>Consultas intentadas</h2>
+            {% for attempt in attempts %}
+                <div class="attempt">
+                    <h3>
+                        Intento {{ forloop.counter }}
+                        {% if not attempt.validation.accepted %}<c-chip tone="warn">Rechazada por la validación</c-chip>
+                        {% elif attempt.error %}<c-chip tone="bad">Falló en la base</c-chip>
+                        {% else %}<c-chip tone="ok">Ejecutada</c-chip>{% endif %}
+                    </h3>
+                    {% if attempt.error %}
+                        <p class="note {% if attempt.validation.accepted %}bad{% else %}warn{% endif %}">{% if attempt.validation.rule %}<span class="mono">{{ attempt.validation.rule }}</span> · {% endif %}{{ attempt.error }}</p>
+                    {% endif %}
+                    <p class="caption">SQL recibido</p>
+                    <pre class="sql">{{ attempt.sql }}</pre>
+                    {% if attempt.validation.sql %}
+                        <p class="caption">SQL final (el que se ejecuta)</p>
+                        <pre class="sql">{{ attempt.validation.sql }}</pre>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endif %}

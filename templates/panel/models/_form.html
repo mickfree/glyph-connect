@@ -1,0 +1,39 @@
+{% comment %}
+Formulario del perfil de modelos, enviado con htmx, en tres bloques: proveedor y clave, modelo de
+cada paso (_model_fields.html, que se recarga con la lista del proveedor) y privacidad.
+{% endcomment %}
+{% if profile %}{% url 'panel:profile_edit' profile.pk as action %}{% else %}{% url 'panel:profile_create' as action %}{% endif %}
+<form class="form form-full" method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="#form"
+      hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="note bad">{{ form.non_field_errors }}</div>{% endif %}
+
+    <section class="form-section">
+        <h2 class="form-section-title">Proveedor y clave</h2>
+        <div class="form-grid">
+            <c-field :field="form.client" />
+            <c-field :field="form.provider" />
+            <c-field :field="form.api_key" />
+        </div>
+    </section>
+
+    <section class="form-section">
+        <h2 class="form-section-title">Modelo de cada paso</h2>
+        <div class="form-grid steps-grid">
+            {% include "panel/models/_model_fields.html" %}
+        </div>
+    </section>
+
+    <section class="form-section">
+        <h2 class="form-section-title">Privacidad</h2>
+        <div class="form-grid">
+            <c-field :field="form.rows_can_leave" class="wide" />
+        </div>
+    </section>
+
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    <div class="form-actions">
+        <c-button type="submit" tone="primary" icon="check">Guardar</c-button>
+        <c-button href="{% url 'panel:profile_list' %}">Cancelar</c-button>
+    </div>
+</form>

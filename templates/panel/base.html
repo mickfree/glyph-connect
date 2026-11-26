@@ -1,0 +1,65 @@
+{% load static django_htmx %}
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>{% block title %}Panel{% endblock %} · Glyph</title>
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+        {% include "panel/_theme.html" %}
+        <link rel="icon" type="image/svg+xml" href="{% static 'panel/favicon.svg' %}?v={{ static_version }}">
+        <link rel="stylesheet" href="{% static 'panel/app.css' %}?v={{ static_version }}">
+        {% htmx_script %}
+        <script src="{% static 'panel/app.js' %}?v={{ static_version }}" defer></script>
+        <script src="{% static 'panel/toasts.js' %}?v={{ static_version }}" defer></script>
+        {% block scripts %}{% endblock %}
+    </head>
+    {# El token CSRF viaja en todas las peticiones de htmx de la página. #}
+    <body hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+        <div class="app">
+            <aside class="sidebar">
+                <a class="brand" href="{% url 'panel:dashboard' %}"><c-logo class="brand-mark" />Glyph</a>
+                <nav class="nav" aria-label="Secciones">
+                    <c-nav-link href="{% url 'panel:dashboard' %}" icon="home" :active="section == 'dashboard'">Inicio</c-nav-link>
+                    <span class="nav-label">Configuración</span>
+                    <c-nav-link href="{% url 'panel:source_list' %}" icon="database" :active="section == 'sources'">Fuentes</c-nav-link>
+                    <c-nav-link href="{% url 'panel:client_list' %}" icon="building-store" :active="section == 'clients'">Clientes y roles</c-nav-link>
+                    {% if perms.playground.use_playground or perms.llm.view_modelprofile %}
+                        <span class="nav-label">Chat</span>
+                    {% endif %}
+                    {% if perms.llm.view_modelprofile %}
+                        <c-nav-link href="{% url 'panel:profile_list' %}" icon="cpu" :active="section == 'models'">Modelos</c-nav-link>
+                    {% endif %}
+                    {% if perms.playground.use_playground %}
+                        <c-nav-link href="{% url 'panel:playground' %}" icon="flask" :active="section == 'playground'">Zona de pruebas</c-nav-link>
+                    {% endif %}
+                    <span class="nav-label">Auditoría</span>
+                    <c-nav-link href="{% url 'panel:question_list' %}" icon="message-circle" :active="section == 'audit'">Preguntas</c-nav-link>
+                    <c-nav-link href="{% url 'panel:exchange_list' %}" icon="ban" :active="section == 'exchanges'">Canjes fallidos</c-nav-link>
+                </nav>
+                <div class="sidebar-foot">
+                    {# Quién está conectado y, debajo, cambiar de tema y salir. #}
+                    <div class="account-chip" title="{{ request.user.get_username }}">
+                        <span class="avatar" aria-hidden="true">{{ request.user.get_username|slice:":1"|upper }}</span>
+                        <span class="who">{{ request.user.get_username }}</span>
+                    </div>
+                    <div class="foot-actions">
+                        <button class="icon-btn" type="button" data-theme-toggle title="Cambiar entre tema claro y oscuro">
+                            <i class="ti ti-moon" aria-hidden="true"></i><span class="sr-only">Tema oscuro</span>
+                        </button>
+                        <form method="post" action="{% url 'account_logout' %}">
+                            {% csrf_token %}
+                            <button class="icon-btn" type="submit" title="Salir">
+                                <i class="ti ti-logout" aria-hidden="true"></i><span class="sr-only">Salir</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </aside>
+            <main class="content">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+        {% include "panel/_toasts.html" %}
+    </body>
+</html>

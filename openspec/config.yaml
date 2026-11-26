@@ -1,0 +1,54 @@
+schema: spec-driven
+
+context: |
+  Proyecto: Glyph — servicio de chat que responde preguntas en lenguaje natural consultando las
+    bases de datos de la empresa (text-to-SQL), con acceso regulado por cliente, rol, tabla y columna.
+    Es un servicio independiente: un solo Glyph atiende a varios sistemas ("clientes"), no un bot
+    por sistema. Primer cliente (piloto): Centro de Control, con las fuentes centro_control
+    (PostgreSQL) y extranet (MySQL 5.7).
+  Tech stack: Python 3.13, Django (ASGI) + Django Ninja para la API, admin de Django para la
+    configuración, PostgreSQL propio para los datos de Glyph, sqlglot para validar SQL,
+    pytest, ruff, Docker Compose.
+  Arquitectura: tres capas.
+    - apps/  : apps de Django pequeñas, con modelos y admin (clients, sources, permissions,
+               catalog, conversations, audit, playground).
+    - core/  : flujo de consulta en Python puro. NO importa Django. Recibe identidad, permisos y
+               catálogo como datos simples. Se prueba sin base de datos ni clave de API.
+    - api/   : rutas de Django Ninja. Delgada: valida el token, arma la identidad, carga la
+               configuración y delega en core/.
+  Configuración: un solo config/settings.py; lo que cambia por entorno se lee de .env con
+    prefijo GLYPH_. Ninguna clave se guarda en claro en la base. La de una fuente se guarda
+    cifrada (llave en GLYPH_SECRETS_KEY, core/secrets.py) o queda en una variable de entorno
+    cuyo nombre se registra. Las de los proveedores de modelos, solo en variable de entorno.
+  Modelos de IA: sin framework de agentes. SDK oficial de cada proveedor detrás de una interfaz
+    propia (core/llm/base.py). El modelo se configura por cliente y por tarea.
+  Estilo: identificadores en inglés (carpetas, módulos, clases, funciones, variables).
+    Comentarios, docstrings, documentación, textos del admin y mensajes al usuario en español.
+  Seguridad: denegado por defecto. Ninguna regla de acceso depende de que el modelo se comporte
+    bien: se aplica en código antes de mostrarle el esquema y otra vez antes de ejecutar el SQL.
+    Toda fuente se consulta en solo lectura.
+
+rules:
+  proposal:
+    - Separar lo decidido por el usuario de lo propuesto y de lo pendiente
+    - Declarar qué queda fuera del alcance
+  specs:
+    - Usar Given/When/Then para escenarios
+    - Usar las palabras clave DEBE, NO DEBE, DEBERÍA, PUEDE
+    - Marcar con [PROPUESTO] todo valor que el usuario aún no confirmó
+  design:
+    - Documentar decisiones de arquitectura con su fundamento
+  tasks:
+    - Agrupar por fase, numeración jerárquica
+    - Tareas completables en una sesión
+  apply:
+    guidelines:
+      - core/ no importa Django
+      - Cada escenario de una spec de seguridad tiene al menos una prueba que lo nombra
+    tdd: true
+    test_command: "pytest"
+  verify:
+    test_command: "pytest"
+    lint_command: "ruff check ."
+  archive:
+    - Advertir antes de archivar un cambio con escenarios sin prueba

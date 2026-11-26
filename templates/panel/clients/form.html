@@ -1,0 +1,11 @@
+{% extends "panel/base.html" %}
+{% block title %}{% if client %}Editar {{ client.name }}{% else %}Nuevo cliente{% endif %}{% endblock %}
+{% block content %}
+    <c-page-head title="{% if client %}Editar cliente{% else %}Nuevo cliente{% endif %}">
+        <c-slot name="crumbs">
+            <a href="{% url 'panel:client_list' %}">Clientes</a>{% if client %} / <a href="{% url 'panel:client_detail' client.pk %}">{{ client.name }}</a>{% endif %}
+        </c-slot>
+        <c-slot name="subtitle">Las fuentes que no marques quedan denegadas para todos sus roles.</c-slot>
+    </c-page-head>
+    <div id="form">{% include "panel/clients/_form.html" %}</div>
+{% endblock %}

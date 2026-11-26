@@ -1,0 +1,5 @@
+{% comment %}
+Etiqueta de estado. Atributo: tone (ok, warn, bad, accent o vacío).
+{% endcomment %}
+<c-vars tone="" />
+<span class="chip {{ tone }}" {{ attrs }}>{{ slot }}</span>

@@ -1,0 +1,5 @@
+{% comment %}
+Enlace del menú lateral. Atributos: href, icon, active.
+{% endcomment %}
+<c-vars href="" icon="" active="" />
+<a href="{{ href }}" {% if active %}aria-current="page"{% endif %}><c-icon :name="icon" />{{ slot }}</a>

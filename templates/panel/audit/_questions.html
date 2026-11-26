@@ -1,0 +1,26 @@
+<c-table :rows="page.object_list" :page="page" target="#results">
+    <c-slot name="head">
+        <th>Fecha</th>
+        <th>Pregunta</th>
+        <th>Cliente y usuario</th>
+        <th>Fuente</th>
+        <th>Resultado</th>
+        <th class="num">Duración</th>
+    </c-slot>
+    {% for question in page %}
+        <tr>
+            <td class="tight">{{ question.created_at|date:"d/m/Y H:i" }}</td>
+            <td><a class="main" href="{% url 'panel:question_detail' question.pk %}">{{ question.question|truncatechars:90 }}</a></td>
+            <td>
+                {{ question.client }}
+                <span class="sub">{{ question.user }} · {{ question.role }}</span>
+            </td>
+            <td>{{ question.source|default:"—" }}</td>
+            <td><c-outcome :question="question" /></td>
+            <td class="num">{{ question.duration_ms }} ms</td>
+        </tr>
+    {% endfor %}
+    <c-slot name="empty">
+        <c-empty title="No hay preguntas con ese filtro" icon="message-circle" />
+    </c-slot>
+</c-table>

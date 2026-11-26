@@ -1,0 +1,13 @@
+<div class="editor inset">
+    {% if columns %}
+        <p class="caption columns-title">
+            {{ columns|length }} columna{{ columns|length|pluralize }} de <span class="mono">{{ table.name }}</span>,
+            en el orden de la base
+        </p>
+        <ol class="column-list">
+            {% for column in columns %}<li><span class="n">{{ forloop.counter }}</span>{{ column.name }}</li>{% endfor %}
+        </ol>
+    {% else %}
+        <p class="muted">Esta tabla no tiene columnas registradas.</p>
+    {% endif %}
+</div>
