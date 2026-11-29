@@ -19,7 +19,6 @@ def make_source(name: str, engine: str = "postgres", **extra) -> DataSource:
         port=5432,
         database=name,
         username="chat_lectura",
-        password_env_var=f"{name.upper()}_DB_PASSWORD",
         **extra,
     )
 

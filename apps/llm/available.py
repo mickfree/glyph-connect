@@ -10,7 +10,6 @@ from django.core.cache import cache
 
 from core import llm
 
-from .models import KEY_VARIABLES
 from .profiles import build_provider
 
 CACHE_SECONDS = 600
@@ -23,6 +22,6 @@ def available_models(provider: str, api_key: str) -> list[llm.ModelInfo]:
     cache_key = f"glyph:llm-models:{provider}:{fingerprint}"
     models = cache.get(cache_key)
     if models is None:
-        models = build_provider(provider, api_key, KEY_VARIABLES[provider]).list_models()
+        models = build_provider(provider, api_key).list_models()
         cache.set(cache_key, models, CACHE_SECONDS)
     return models

@@ -28,11 +28,10 @@ class DataSourceAdmin(admin.ModelAdmin):
                     "port",
                     "database",
                     "username",
-                    "password_env_var",
                     "has_stored_password",
                 ],  # fmt: skip
-                "description": "La clave se escribe en el panel, que la guarda cifrada, o se "
-                "lee de la variable de entorno indicada. Aquí no se puede escribir ni ver.",
+                "description": "La clave se escribe en el panel, que la guarda cifrada. "
+                "Aquí no se puede escribir ni ver.",
             },
         ),
         ("Límites", {"fields": ["timeout_seconds", "max_rows", "max_connections"]}),

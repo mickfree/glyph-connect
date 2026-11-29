@@ -1,7 +1,5 @@
 """Formulario del perfil de modelos."""
 
-import os
-
 from django import forms
 from django.conf import settings
 from django.utils.text import capfirst
@@ -10,7 +8,7 @@ from core import llm, secrets
 from core.llm import TASKS
 
 from .available import available_models
-from .models import KEY_VARIABLES, MODEL_PREFIX, RECOMMENDED_MODELS, TASK_LABELS, ModelProfile
+from .models import MODEL_PREFIX, RECOMMENDED_MODELS, TASK_LABELS, ModelProfile
 
 MODEL_FIELDS = [f"{task}_model" for task in TASKS]
 
@@ -43,10 +41,7 @@ class ModelProfileForm(forms.ModelForm):
                 "para reemplazarla."
             )
         else:
-            key.help_text = (
-                "Se guarda cifrada y no se vuelve a mostrar. Vacío: se usa la variable de "
-                "entorno del proveedor, si está definida en el servidor."
-            )
+            key.help_text = "Se guarda cifrada y no se vuelve a mostrar."
         for task in TASKS:
             field = self.fields[f"{task}_model"]
             # Van bajo el título «Modelo de cada paso»: basta con decir el paso.
@@ -67,7 +62,7 @@ class ModelProfileForm(forms.ModelForm):
         return [field for field in self.visible_fields() if field.name not in MODEL_FIELDS]
 
     def key_for(self, provider: str, typed_key: str = "") -> str:
-        """La clave con que se leerá la lista: la escrita, la guardada o la del entorno."""
+        """La clave con que se leerá la lista: la escrita o la guardada."""
         if typed_key:
             return typed_key
         if self.instance.pk and self.instance.provider == provider:
@@ -75,7 +70,7 @@ class ModelProfileForm(forms.ModelForm):
                 return self.instance.api_key()
             except secrets.SecretsError:
                 return ""
-        return os.environ.get(KEY_VARIABLES[provider], "")
+        return ""
 
     def offer_models(self, provider: str, api_key: str) -> None:
         """Pide la lista al proveedor y convierte los campos de modelo en desplegables.
@@ -137,7 +132,9 @@ class ModelProfileForm(forms.ModelForm):
                 self._encrypted = secrets.encrypt(api_key, settings.GLYPH_SECRETS_KEYS)
             except secrets.SecretsError as error:
                 self.add_error("api_key", f"No se puede guardar la clave: {error}")
-        elif self.instance.has_stored_key and "provider" in self.changed_data:
+        elif not self.instance.has_stored_key:
+            self.add_error("api_key", "Escribe la clave de API.")
+        elif "provider" in self.changed_data:
             self.add_error(
                 "api_key", "Cambiaste de proveedor: escribe la clave de API del nuevo proveedor."
             )
@@ -168,7 +165,6 @@ class ModelProfileForm(forms.ModelForm):
         profile = super().save(commit=False)
         if self.cleaned_data.get("api_key"):
             profile.api_key_encrypted = self._encrypted
-            profile.api_key_env_var = ""
         if commit:
             profile.save()
         return profile

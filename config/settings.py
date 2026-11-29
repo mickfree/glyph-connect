@@ -1,4 +1,4 @@
-"""Configuración única de Glyph. Lo que cambia por entorno se lee de .env con prefijo GLYPH_."""
+"""Configuración única de Glyph. Lo propio de Glyph se lee de .env con prefijo GLYPH_."""
 
 import sys
 from importlib.util import find_spec
@@ -12,18 +12,18 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 env = environ.Env()
 environ.Env.read_env(BASE_DIR / ".env")
 
-DEBUG = env.bool("GLYPH_DEBUG", default=False)
+DEBUG = env.bool("DEBUG", default=False)
 
 # En desarrollo se tolera una clave fija; fuera de DEBUG la variable es obligatoria.
-SECRET_KEY = env.str("GLYPH_SECRET_KEY", default="")
+SECRET_KEY = env.str("SECRET_KEY", default="")
 if not SECRET_KEY:
     if not DEBUG:
         raise ImproperlyConfigured(
-            "Falta GLYPH_SECRET_KEY (obligatoria si GLYPH_DEBUG no es true)."
+            "Falta SECRET_KEY (obligatoria si DEBUG no es true)."
         )
     SECRET_KEY = "solo-para-desarrollo-local"  # noqa: S105
 
-ALLOWED_HOSTS = env.list("GLYPH_ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 
 DJANGO_APPS = [
     "django.contrib.admin",
@@ -92,7 +92,7 @@ TEMPLATES = [
 # Base propia de Glyph (configuración y auditoría). Las fuentes de los clientes no pasan por aquí.
 DATABASES = {
     "default": env.db(
-        "GLYPH_DATABASE_URL",
+        "DATABASE_URL",
         default="postgres://glyph:glyph@127.0.0.1:5440/glyph",
     ),
 }
@@ -151,7 +151,7 @@ GLYPH_LLM_TIMEOUT_SECONDS = env.int("GLYPH_LLM_TIMEOUT_SECONDS", default=60)
 GLYPH_CONVERSATION_DAYS = env.int("GLYPH_CONVERSATION_DAYS", default=30)
 
 LANGUAGE_CODE = "es"
-TIME_ZONE = env.str("GLYPH_TIME_ZONE", default="America/Lima")
+TIME_ZONE = env.str("TIME_ZONE", default="America/Lima")
 USE_I18N = True
 USE_TZ = True
 
@@ -172,7 +172,7 @@ TOKEN_TTL_SECONDS = env.int("GLYPH_TOKEN_TTL_SECONDS", default=900)
 
 # --- Herramientas de desarrollo ---
 # Barra de depuración (consultas SQL de cada página), recarga del navegador al guardar y los
-# comandos de django-extensions (shell_plus, show_urls…). Solo con GLYPH_DEBUG=true, fuera de las
+# comandos de django-extensions (shell_plus, show_urls…). Solo con DEBUG=true, fuera de las
 # pruebas y si están instaladas (vienen en el extra «dev»).
 DEV_TOOLS_PACKAGES = ["debug_toolbar", "django_browser_reload", "django_extensions"]
 GLYPH_DEV_TOOLS = (

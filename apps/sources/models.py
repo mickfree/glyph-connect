@@ -2,7 +2,7 @@
 
 from django.conf import settings
 from django.contrib import admin
-from django.core.validators import MinValueValidator, RegexValidator
+from django.core.validators import MinValueValidator
 from django.db import models
 
 from core import secrets
@@ -32,18 +32,6 @@ class DataSource(models.Model):
         "usuario",
         max_length=128,
         help_text="Debe ser un usuario de solo lectura.",
-    )
-    password_env_var = models.CharField(
-        "variable de entorno de la clave",
-        max_length=128,
-        blank=True,
-        validators=[
-            RegexValidator(
-                r"^[A-Z][A-Z0-9_]*$",
-                "Usa mayúsculas, números y guion bajo. Ejemplo: EXTRANET_DB_PASSWORD.",
-            )
-        ],
-        help_text="Solo si la clave está en una variable de entorno del servidor: su nombre.",
     )
     # Clave escrita desde el panel, cifrada con la llave de GLYPH_SECRETS_KEY. Nunca en claro.
     password_encrypted = models.TextField("clave cifrada", blank=True, editable=False)
@@ -78,9 +66,8 @@ class DataSource(models.Model):
         return bool(self.password_encrypted)
 
     def set_password(self, password: str) -> None:
-        """Guarda la clave cifrada. Una fuente usa la clave guardada o la variable, no las dos."""
+        """Guarda la clave cifrada."""
         self.password_encrypted = secrets.encrypt(password, settings.GLYPH_SECRETS_KEYS)
-        self.password_env_var = ""
 
     def clear_password(self) -> None:
         self.password_encrypted = ""
@@ -88,8 +75,7 @@ class DataSource(models.Model):
     def connection(self) -> SourceConnection:
         """Datos de conexión para `core.execution`.
 
-        La clave guardada se descifra aquí y solo viaja en memoria; la de una variable de
-        entorno se lee al consultar.
+        La clave guardada se descifra aquí y solo viaja en memoria.
         """
         password = ""
         if self.password_encrypted:
@@ -107,7 +93,6 @@ class DataSource(models.Model):
             port=self.port,
             database=self.database,
             username=self.username,
-            password_env_var=self.password_env_var,
             timeout_seconds=self.timeout_seconds,
             max_rows=self.max_rows,
             max_connections=self.max_connections,

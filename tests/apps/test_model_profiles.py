@@ -22,10 +22,8 @@ GEMINI = {"client": "", "provider": "gemini", "api_key": API_KEY}
 
 
 @pytest.fixture(autouse=True)
-def environment(settings, monkeypatch):
+def environment(settings):
     settings.GLYPH_SECRETS_KEYS = [secrets.generate_key()]
-    for variable in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY"):
-        monkeypatch.delenv(variable, raising=False)
 
 
 @pytest.fixture
@@ -43,7 +41,7 @@ def create(admin_client, **data):
 def test_list_explains_the_factory_profile_when_there_is_none(admin_client):
     html = admin_client.get("/panel/models/").content.decode()
 
-    assert "No hay perfil por defecto" in html and "ANTHROPIC_API_KEY" in html
+    assert "No hay perfil por defecto" in html
 
 
 def test_scenario_create_default_profile_with_gemini(admin_client):
@@ -173,15 +171,7 @@ def test_scenario_missing_key_fails_naming_where_to_put_it():
     with pytest.raises(llm.LLMError) as raised:
         provider.complete(None)
 
-    assert "GEMINI_API_KEY" in str(raised.value) and "Modelos" in str(raised.value)
-
-
-def test_key_from_the_environment_when_none_is_stored(monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "clave-del-entorno")
-    profile = ModelProfile.objects.create(provider="gemini")
-
-    assert profile.key_status == "env"
-    assert isinstance(profiles.profile_for("x").provider, GeminiProvider)
+    assert "Modelos" in str(raised.value)
 
 
 def test_scenario_stored_key_with_another_encryption_key(admin_client, settings):

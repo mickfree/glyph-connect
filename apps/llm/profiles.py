@@ -1,12 +1,10 @@
 """Arma el perfil de modelos de un cliente como datos simples para `core.pipeline`."""
 
-import os
-
 from django.conf import settings
 
 from core import llm, secrets
 
-from .models import DEFAULT_MODELS, DEFAULT_PROVIDER, KEY_VARIABLES, ModelProfile
+from .models import DEFAULT_MODELS, DEFAULT_PROVIDER, ModelProfile
 
 
 def profile_row(client_slug: str) -> ModelProfile | None:
@@ -25,11 +23,10 @@ def profile_for(client_slug: str) -> llm.ModelProfile:
     """
     row = profile_row(client_slug)
     if row is None:
-        variable = KEY_VARIABLES[DEFAULT_PROVIDER]
-        provider = build_provider(DEFAULT_PROVIDER, os.environ.get(variable, ""), variable)
+        provider = build_provider(DEFAULT_PROVIDER, "")
         return llm.ModelProfile(provider=provider, models=dict(DEFAULT_MODELS))
     try:
-        provider = build_provider(row.provider, row.api_key(), row.key_variable)
+        provider = build_provider(row.provider, row.api_key())
     except secrets.SecretsError as error:
         provider = _Broken(row.provider, f"No se pudo leer la clave de API guardada: {error}")
     return llm.ModelProfile(
@@ -37,13 +34,12 @@ def profile_for(client_slug: str) -> llm.ModelProfile:
     )
 
 
-def build_provider(name: str, api_key: str, key_variable: str) -> llm.Provider:
-    """Crea el proveedor con su clave. Sin clave, uno que falla nombrando la variable que falta."""
+def build_provider(name: str, api_key: str) -> llm.Provider:
+    """Crea el proveedor con su clave. Sin clave, uno que falla indicando que falta configurarla."""
     if not api_key:
         return _Broken(
             name,
-            f"Falta la clave de API de '{name}': escríbela en el panel (Modelos) o define la "
-            f"variable de entorno {key_variable}.",
+            f"Falta la clave de API de '{name}': escríbela en el panel (Modelos).",
         )
     timeout = settings.GLYPH_LLM_TIMEOUT_SECONDS
     # Cada SDK se importa aquí para cargarlo solo cuando hace falta.

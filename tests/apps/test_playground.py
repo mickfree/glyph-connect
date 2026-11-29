@@ -14,12 +14,11 @@ from apps.llm import profiles
 from apps.llm.models import DEFAULT_MODELS, ModelProfile
 from apps.permissions.models import Role, TablePermission
 from apps.sources.models import DataSource, SourceColumn, SourceTable
-from core import llm
+from core import llm, secrets
 from core.llm.fake import FakeProvider
 from tests.core.test_execution import (  # noqa: F401  (fixtures de la base de pruebas)
-    PASSWORD_VAR,
+    PASSWORD,
     postgres_source,
-    source_password,
 )
 
 pytestmark = pytest.mark.django_db
@@ -29,13 +28,15 @@ URL = "/panel/playground/"
 
 
 @pytest.fixture
-def operador(postgres_source):  # noqa: F811
+def operador(postgres_source, settings):  # noqa: F811
     """Rol Operador de Centro de Control: ve `conductor` (sin telefono) en la fuente de pruebas."""
-    source = DataSource.objects.create(
+    settings.GLYPH_SECRETS_KEYS = [secrets.generate_key()]
+    source = DataSource(
         name="extranet", engine="postgres", host=postgres_source.host, port=postgres_source.port,
         database=postgres_source.database, username=postgres_source.username,
-        password_env_var=PASSWORD_VAR,
     )  # fmt: skip
+    source.set_password(PASSWORD)
+    source.save()
     table = SourceTable.objects.create(source=source, name="conductor")
     columns = [
         SourceColumn.objects.create(table=table, name=n) for n in ("id", "nombre", "telefono")
@@ -157,12 +158,10 @@ def test_scenario_question_shows_every_step(admin_client, operador, fake):
     assert DEFAULT_MODELS["generate_sql"] in html
 
 
-def test_scenario_missing_api_key_names_the_variable(admin_client, operador, monkeypatch):
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-
+def test_scenario_missing_api_key_fails_cleanly(admin_client, operador):
     html = post(admin_client, operador, "cuantos choferes hay").content.decode()
 
-    assert "ANTHROPIC_API_KEY" in html and "Fallida" in html
+    assert "Modelos" in html and "Fallida" in html
     # El usuario final vería solo el mensaje genérico.
     assert "No pude responder en este momento" in html
 
@@ -277,16 +276,6 @@ def test_scenario_rows_leave_only_when_the_client_allows_it(admin_client, operad
     html = post(admin_client, operador, "cuantos choferes hay").content.decode()
 
     assert llm.ANSWER in fake.tasks_called() and "Hay 3 conductores." in html
-
-
-def test_provider_key_is_read_from_the_environment_and_never_stored(operador, monkeypatch):
-    monkeypatch.setenv("MI_CLAVE_DE_MODELOS", "sk-secreta")
-    ModelProfile.objects.create(client=operador.client, api_key_env_var="MI_CLAVE_DE_MODELOS")
-
-    provider = profiles.profile_for("centro-control").provider
-
-    assert provider.name == "anthropic"
-    assert "sk-secreta" not in str(list(ModelProfile.objects.values()))
 
 
 # --- Catálogo desde los archivos del proyecto ---------------------------------------------

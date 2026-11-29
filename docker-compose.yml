@@ -20,7 +20,7 @@ services:
     env_file: .env
     environment:
       # Dentro de la red de compose las bases se llaman por su servicio, no por 127.0.0.1.
-      GLYPH_DATABASE_URL: postgres://glyph:glyph@postgres:5432/glyph
+      DATABASE_URL: postgres://glyph:glyph@postgres:5432/glyph
       GLYPH_TEST_POSTGRES_HOST: postgres
       GLYPH_TEST_POSTGRES_PORT: "5432"
       GLYPH_TEST_MYSQL_HOST: mysql-test

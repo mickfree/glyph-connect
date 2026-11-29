@@ -9,11 +9,7 @@ from .models import DataSource
 
 
 class DataSourceForm(forms.ModelForm):
-    """Alta y edición de una fuente desde el panel.
-
-    La clave se escribe aquí y se guarda cifrada. La alternativa de dejarla en una variable de
-    entorno no se ofrece en el panel: queda en el admin, para quien no quiera guardar nada.
-    """
+    """Alta y edición de una fuente desde el panel. La clave se escribe aquí y se guarda cifrada."""
 
     # Solo escritura: nunca se rellena con la clave guardada (render_value=False).
     password = forms.CharField(
@@ -39,11 +35,6 @@ class DataSourceForm(forms.ModelForm):
                 "Hay una clave guardada, cifrada. Déjalo vacío para conservarla o escribe otra "
                 "para reemplazarla."
             )
-        elif self.instance.password_env_var:
-            password.help_text = (
-                f"Hoy la clave se lee de la variable de entorno {self.instance.password_env_var}. "
-                "Déjalo vacío para seguir así, o escribe la clave para guardarla cifrada."
-            )
         else:
             password.help_text = "Se guarda cifrada y no se vuelve a mostrar."
 
@@ -57,16 +48,14 @@ class DataSourceForm(forms.ModelForm):
                 self._encrypted = secrets.encrypt(password, settings.GLYPH_SECRETS_KEYS)
             except secrets.SecretsError as error:
                 self.add_error("password", f"No se puede guardar la clave: {error}")
-        elif not (self.instance.has_stored_password or self.instance.password_env_var):
+        elif not self.instance.has_stored_password:
             self.add_error("password", "Escribe la clave de la fuente.")
         return cleaned
 
     def save(self, commit=True):
         source = super().save(commit=False)
         if self.cleaned_data.get("password"):
-            # Una fuente usa la clave guardada o la variable, no las dos.
             source.password_encrypted = self._encrypted
-            source.password_env_var = ""
         if commit:
             source.save()
         return source

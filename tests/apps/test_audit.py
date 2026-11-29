@@ -25,7 +25,6 @@ from tests.core.test_execution import (  # noqa: F401  (fixtures de la base de p
     mysql_source,
     postgres_source,
     source,
-    source_password,
 )
 
 pytestmark = pytest.mark.django_db

@@ -38,7 +38,7 @@ def test_password_is_never_a_field_of_a_source(admin_client):
     response = admin_client.get("/admin/sources/datasource/add/")
     html = response.content.decode()
 
-    assert 'name="password_env_var"' in html
+    assert 'name="password_env_var"' not in html
     assert 'name="password"' not in html
 
 

@@ -13,12 +13,11 @@ from apps.llm import profiles
 from apps.llm.models import ModelProfile
 from apps.permissions.models import TablePermission
 from apps.sources.models import DataSource, SourceColumn, SourceTable
-from core import llm, pipeline
+from core import llm, pipeline, secrets
 from core.llm.fake import FakeProvider
 from tests.core.test_execution import (  # noqa: F401  (fixtures de la base de pruebas)
-    PASSWORD_VAR,
+    PASSWORD,
     postgres_source,
-    source_password,
 )
 
 pytestmark = pytest.mark.django_db
@@ -28,13 +27,15 @@ JSON = "application/json"
 
 
 @pytest.fixture
-def operador_ve_conductor(centro, postgres_source):  # noqa: F811
+def operador_ve_conductor(centro, postgres_source, settings):  # noqa: F811
     """El rol Operador de Centro de Control ve `conductor` (sin teléfono) en la base de pruebas."""
-    source = DataSource.objects.create(
+    settings.GLYPH_SECRETS_KEYS = [secrets.generate_key()]
+    source = DataSource(
         name="extranet", engine="postgres", host=postgres_source.host, port=postgres_source.port,
         database=postgres_source.database, username=postgres_source.username,
-        password_env_var=PASSWORD_VAR,
     )  # fmt: skip
+    source.set_password(PASSWORD)
+    source.save()
     centro.sources.add(source)
     table = SourceTable.objects.create(source=source, name="conductor")
     columns = [

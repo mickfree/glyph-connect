@@ -9,7 +9,6 @@ Spec: openspec/changes/core-access-foundation/specs/execution/spec.md
 from __future__ import annotations
 
 import logging
-import os
 import threading
 import time
 from collections.abc import Callable, Iterator
@@ -42,8 +41,8 @@ _MYSQL_ACCESS_CODES = {1044, 1045}
 class SourceConnection:
     """Datos para conectarse a una fuente.
 
-    La clave llega de una de dos formas: `password`, ya descifrada por quien arma la conexión
-    (solo vive en memoria y no aparece en `repr`), o el nombre de su variable de entorno.
+    La clave llega ya descifrada por quien arma la conexión (solo vive en memoria y no aparece en
+    `repr`).
     """
 
     name: str
@@ -52,7 +51,6 @@ class SourceConnection:
     port: int
     database: str
     username: str
-    password_env_var: str = ""
     timeout_seconds: int = 10
     max_rows: int = 200
     max_connections: int = 5
@@ -88,13 +86,8 @@ class NotValidated(ExecutionError):
 
 
 class MissingCredential(ExecutionError):
-    def __init__(self, source: str, variable: str) -> None:
-        super().__init__(
-            f"Falta la variable de entorno {variable} con la clave de la fuente '{source}'."
-            if variable
-            else f"La fuente '{source}' no tiene clave guardada ni variable de entorno."
-        )
-        self.variable = variable
+    def __init__(self, source: str) -> None:
+        super().__init__(f"La fuente '{source}' no tiene clave guardada.")
 
 
 class UnreadableCredential(ExecutionError):
@@ -197,12 +190,9 @@ def _run(
 
 
 def _password(source: SourceConnection) -> str:
-    if source.password:
-        return source.password
-    password = os.environ.get(source.password_env_var) if source.password_env_var else None
-    if not password:
-        raise MissingCredential(source.name, source.password_env_var)
-    return password
+    if not source.password:
+        raise MissingCredential(source.name)
+    return source.password
 
 
 def _safe_text(error: Exception, password: str) -> str:

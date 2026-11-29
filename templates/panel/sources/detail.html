@@ -27,8 +27,6 @@
             <dt>Usuario</dt><dd class="mono">{{ source.username }}</dd>
             {% if source.has_stored_password %}
                 <dt>Clave</dt><dd>Guardada, cifrada</dd>
-            {% elif source.password_env_var %}
-                <dt>Variable de la clave</dt><dd class="mono">{{ source.password_env_var }}</dd>
             {% else %}
                 <dt>Clave</dt><dd class="muted">Sin configurar</dd>
             {% endif %}
