@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 from apps.panel.access import ADDITION, CHANGE, DELETION, go, log, panel_view, require
 
 from .forms import MODEL_FIELDS, ModelProfileForm
-from .models import DEFAULT_MODELS, DEFAULT_PROVIDER, KEY_VARIABLES, TASK_LABELS, ModelProfile
+from .models import DEFAULT_MODELS, DEFAULT_PROVIDER, RECOMMENDED_MODELS, TASK_LABELS, ModelProfile
 
 
 @panel_view("llm.view_modelprofile")
@@ -19,7 +19,6 @@ def profile_list(request):
         "profiles": sorted(profiles, key=lambda profile: profile.client_id is not None),
         "has_default": any(profile.client_id is None for profile in profiles),
         "factory_models": DEFAULT_MODELS,
-        "factory_variable": KEY_VARIABLES[DEFAULT_PROVIDER],
         "task_labels": TASK_LABELS,
         "section": "models",
     }
@@ -59,7 +58,7 @@ def profile_models(request, pk=None):
     """
     profile = get_object_or_404(ModelProfile, pk=pk) if pk else None
     provider = request.POST.get("provider", "")
-    if provider not in KEY_VARIABLES:
+    if provider not in RECOMMENDED_MODELS:
         provider = profile.provider if profile else DEFAULT_PROVIDER
     # Sin validar: un formulario a medio llenar no debe mostrar errores aquí.
     initial = {field: request.POST.get(field, "") for field in MODEL_FIELDS}

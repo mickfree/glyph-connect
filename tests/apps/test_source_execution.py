@@ -9,28 +9,31 @@ from apps.clients.models import Client
 from apps.permissions.effective import effective_permission
 from apps.permissions.models import Role, TablePermission
 from apps.sources.models import DataSource, SourceColumn
+from core import secrets
 from core.execution import run_query
 from tests.core.test_execution import (  # noqa: F401  (fixtures de la base de pruebas)
-    PASSWORD_VAR,
+    PASSWORD,
     mysql_source,
     postgres_source,
-    source_password,
 )
 
 pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def extranet(mysql_source):  # noqa: F811
-    return DataSource.objects.create(
+def extranet(mysql_source, settings):  # noqa: F811
+    settings.GLYPH_SECRETS_KEYS = [secrets.generate_key()]
+    source = DataSource(
         name="extranet",
         engine=DataSource.Engine.MYSQL_57,
         host=mysql_source.host,
         port=mysql_source.port,
         database=mysql_source.database,
         username=mysql_source.username,
-        password_env_var=PASSWORD_VAR,
     )
+    source.set_password(PASSWORD)
+    source.save()
+    return source
 
 
 def sync(*args) -> str:
@@ -72,10 +75,11 @@ def test_sync_of_unknown_source_fails():
         sync("no-existe")
 
 
-def test_sync_without_the_password_variable_names_it(extranet, monkeypatch):
-    monkeypatch.delenv(PASSWORD_VAR)
+def test_sync_without_stored_password_fails(extranet):
+    extranet.clear_password()
+    extranet.save()
 
-    with pytest.raises(CommandError, match=PASSWORD_VAR):
+    with pytest.raises(CommandError, match="no tiene clave"):
         sync("extranet")
 
 

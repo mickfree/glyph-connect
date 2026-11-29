@@ -16,9 +16,7 @@ from apps.sources.models import DataSource, SourceColumn, SourceTable
 from core import secrets
 from tests.core.test_execution import (  # noqa: F401  (fixtures de la base de pruebas)
     PASSWORD,
-    PASSWORD_VAR,
     mysql_source,
-    source_password,
 )
 
 pytestmark = pytest.mark.django_db
@@ -41,7 +39,6 @@ def extranet(db):
         port=3306,
         database="extranet_db",
         username="glyph_ro",
-        password_env_var="EXTRANET_DB_PASSWORD",
     )
 
 
@@ -150,7 +147,7 @@ def test_scenario_htmx_request_gets_only_the_fragment(admin_client, extranet):
 def test_scenario_search(admin_client, extranet):
     DataSource.objects.create(
         name="alison", engine="postgres", host="h", port=5432, database="d",
-        username="u", password_env_var="ALISON_DB_PASSWORD",
+        username="u",
     )  # fmt: skip
 
     html = admin_client.get("/panel/sources/?q=extra", headers=HTMX).content.decode()
@@ -257,7 +254,6 @@ def test_scenario_create_source_with_password_typed_in_the_panel(admin_client, s
 
     source = DataSource.objects.get(name="centro_control")
     assert response["HX-Redirect"] == f"/panel/sources/{source.pk}/"
-    assert source.password_env_var == ""
     assert source.password_encrypted and SECRET not in source.password_encrypted
     assert source.connection().password == SECRET
     assert SECRET not in response.content.decode()
@@ -276,8 +272,7 @@ def test_scenario_stored_password_is_never_shown(admin_client, stored):
     # El campo existe, es de tipo clave y va vacío.
     assert 'type="password" name="password"' in form
     assert 'name="password" value' not in form
-    # El panel no ofrece la variable de entorno: queda en el admin.
-    assert 'name="password_env_var"' not in form and 'name="password_env_var"' in admin
+    assert 'name="password_env_var"' not in form and 'name="password_env_var"' not in admin
 
 
 def test_scenario_edit_without_touching_the_password(admin_client, stored):
@@ -309,27 +304,6 @@ def test_scenario_new_source_without_password(admin_client):
 
     assert "Escribe la clave de la fuente" in response.content.decode()
     assert not DataSource.objects.exists()
-
-
-def test_scenario_source_with_environment_variable_keeps_it(admin_client, extranet):
-    data = {**WITH_PASSWORD, "name": "extranet", "password": "", "host": "10.0.0.77"}
-
-    html = admin_client.get(f"/panel/sources/{extranet.pk}/edit/").content.decode()
-    admin_client.post(f"/panel/sources/{extranet.pk}/edit/", data, headers=HTMX)
-
-    extranet.refresh_from_db()
-    assert "EXTRANET_DB_PASSWORD" in html  # el formulario dice de dónde sale hoy la clave
-    assert extranet.host == "10.0.0.77"
-    assert extranet.password_env_var == "EXTRANET_DB_PASSWORD" and not extranet.password_encrypted
-
-
-def test_scenario_typing_a_password_replaces_the_environment_variable(admin_client, extranet):
-    data = {**WITH_PASSWORD, "name": "extranet"}
-
-    admin_client.post(f"/panel/sources/{extranet.pk}/edit/", data, headers=HTMX)
-
-    extranet.refresh_from_db()
-    assert extranet.password_env_var == "" and extranet.connection().password == SECRET
 
 
 # Borrar una fuente.
@@ -386,9 +360,7 @@ def test_scenario_test_connection_with_stored_password(
     admin_client,
     mysql_source,  # noqa: F811
     secrets_key,
-    monkeypatch,
 ):
-    monkeypatch.delenv(PASSWORD_VAR)
     source = DataSource(
         name="extranet", engine="mysql57", host=mysql_source.host, port=mysql_source.port,
         database=mysql_source.database, username=mysql_source.username,
@@ -422,12 +394,13 @@ def test_reencrypt_command_moves_passwords_to_the_new_key(stored, settings):
     assert stored.connection().password == SECRET
 
 
-def test_scenario_test_connection(admin_client, mysql_source):  # noqa: F811
-    source = DataSource.objects.create(
+def test_scenario_test_connection(admin_client, mysql_source, secrets_key):  # noqa: F811
+    source = DataSource(
         name="extranet", engine="mysql57", host=mysql_source.host, port=mysql_source.port,
         database=mysql_source.database, username=mysql_source.username,
-        password_env_var=PASSWORD_VAR,
     )  # fmt: skip
+    source.set_password(PASSWORD)
+    source.save()
 
     ok = admin_client.post(f"/panel/sources/{source.pk}/test/", headers=HTMX)
     source.port = 1
@@ -439,12 +412,13 @@ def test_scenario_test_connection(admin_client, mysql_source):  # noqa: F811
     assert "glyph" not in toast_text(down).replace("Glyph", "")  # sin la clave
 
 
-def test_scenario_sync_tables_from_the_panel(admin_client, mysql_source):  # noqa: F811
-    source = DataSource.objects.create(
+def test_scenario_sync_tables_from_the_panel(admin_client, mysql_source, secrets_key):  # noqa: F811
+    source = DataSource(
         name="extranet", engine="mysql57", host=mysql_source.host, port=mysql_source.port,
         database=mysql_source.database, username=mysql_source.username,
-        password_env_var=PASSWORD_VAR,
     )  # fmt: skip
+    source.set_password(PASSWORD)
+    source.save()
 
     response = admin_client.post(
         f"/panel/sources/{source.pk}/sync/", {"prefix": "cond"}, headers=HTMX
@@ -608,7 +582,7 @@ def test_scenario_columns_of_another_table_are_ignored(admin_client, operador, c
 def test_scenario_table_of_a_source_not_assigned_to_the_client(admin_client, operador):
     alison = DataSource.objects.create(
         name="alison", engine="postgres", host="h", port=5432, database="d",
-        username="u", password_env_var="ALISON_DB_PASSWORD",
+        username="u",
     )  # fmt: skip
     payroll = SourceTable.objects.create(source=alison, name="planilla")
     url = f"/panel/roles/{operador.pk}/tables/{payroll.pk}/"

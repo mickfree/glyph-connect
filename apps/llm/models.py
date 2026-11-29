@@ -3,10 +3,7 @@
 Spec: openspec/changes/chat-pipeline/specs/llm/spec.md
 """
 
-import os
-
 from django.conf import settings
-from django.core.validators import RegexValidator
 from django.db import models
 
 from core import secrets
@@ -36,8 +33,6 @@ RECOMMENDED_MODELS = {
 }
 # Con qué empieza el nombre de los modelos de cada proveedor, para avisar de una mezcla.
 MODEL_PREFIX = {ANTHROPIC: "claude-", GEMINI: "gemini-"}
-# Variable de entorno de la clave cuando no se guarda una en el perfil.
-KEY_VARIABLES = {ANTHROPIC: "ANTHROPIC_API_KEY", GEMINI: "GEMINI_API_KEY"}
 
 DEFAULT_PROVIDER = ANTHROPIC
 DEFAULT_MODELS = RECOMMENDED_MODELS[DEFAULT_PROVIDER]
@@ -81,14 +76,6 @@ class ModelProfile(models.Model):
     )
     # Clave escrita desde el panel, cifrada con la llave de GLYPH_SECRETS_KEY. Nunca en claro.
     api_key_encrypted = models.TextField("clave de API cifrada", blank=True, editable=False)
-    api_key_env_var = models.CharField(
-        "variable de entorno de la clave de API",
-        max_length=128,
-        blank=True,
-        validators=[RegexValidator(r"^[A-Z][A-Z0-9_]*$", "Usa mayúsculas, números y guion bajo.")],
-        help_text="Solo si la clave no se guarda aquí. Vacío: la variable habitual del "
-        "proveedor (ANTHROPIC_API_KEY o GEMINI_API_KEY).",
-    )
     rewrite_model = _model_field("rewrite")
     select_tables_model = _model_field("select_tables")
     generate_sql_model = _model_field("generate_sql")
@@ -122,22 +109,16 @@ class ModelProfile(models.Model):
         return [(TASK_LABELS[task], model) for task, model in self.models_by_task.items()]
 
     @property
-    def key_variable(self) -> str:
-        return self.api_key_env_var or KEY_VARIABLES[self.provider]
-
-    @property
     def has_stored_key(self) -> bool:
         return bool(self.api_key_encrypted)
 
     @property
     def key_status(self) -> str:
-        """Dónde está la clave, sin mostrarla: stored, env o missing."""
-        if self.api_key_encrypted:
-            return "stored"
-        return "env" if os.environ.get(self.key_variable) else "missing"
+        """Dónde está la clave, sin mostrarla: stored o missing."""
+        return "stored" if self.api_key_encrypted else "missing"
 
     def api_key(self) -> str:
         """La clave en claro, solo en memoria. Lanza `SecretsError` si no se puede descifrar."""
         if self.api_key_encrypted:
             return secrets.decrypt(self.api_key_encrypted, settings.GLYPH_SECRETS_KEYS)
-        return os.environ.get(self.key_variable, "")
+        return ""

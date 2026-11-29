@@ -36,7 +36,7 @@ dev = [
     # Sin watchfiles, `uvicorn --reload` solo vigila los .py e ignora `--reload-include *.html`:
     # las plantillas quedan en la caché del proceso hasta reiniciarlo.
     "watchfiles>=1.0",
-    # Solo en desarrollo (GLYPH_DEBUG=true); ver «Herramientas de desarrollo» en config/settings.py.
+    # Solo en desarrollo (DEBUG=true); ver «Herramientas de desarrollo» en config/settings.py.
     "django-debug-toolbar>=8.0",
     "django-browser-reload>=1.21",
     "django-extensions>=4.1",

@@ -15,9 +15,7 @@
 
     {% if not has_default %}
         <p class="note warn gap">
-            No hay perfil por defecto. Mientras tanto se usa el de fábrica: Anthropic, con la clave
-            de la variable de entorno <span class="mono">{{ factory_variable }}</span> y sin enviar
-            filas al proveedor. Crea un perfil y deja «Cliente» vacío para definir el tuyo.
+            No hay perfil por defecto. Crea un perfil y deja «Cliente» vacío para definir el tuyo.
         </p>
     {% endif %}
 
@@ -44,7 +42,6 @@
                 </td>
                 <td>
                     {% if profile.key_status == "stored" %}<c-chip tone="ok">Guardada, cifrada</c-chip>
-                    {% elif profile.key_status == "env" %}<c-chip tone="ok">En {{ profile.key_variable }}</c-chip>
                     {% else %}<c-chip tone="bad">Falta</c-chip>{% endif %}
                 </td>
                 <td>

@@ -269,7 +269,7 @@ navegador se recarga solo. Solo hay que reconstruir (`docker compose up -d --bui
 dependencias en `pyproject.toml`. En desarrollo el contenedor usa `manage.py runserver`; la
 imagen arranca con uvicorn, que es lo que va a producción.
 
-Con `GLYPH_DEBUG=true` se activan:
+Con `DEBUG=true` se activan:
 
 - **django-debug-toolbar**: pestaña a la derecha de cada página. El panel **SQL** muestra las
   consultas de la página y cuáles se repiten (un N+1). Las peticiones de htmx están en **History**.

@@ -30,7 +30,6 @@ from core.execution import (
 )
 from core.sql_validation import AllowedSchema, SourceDialect, ValidationResult, validate_sql
 
-PASSWORD_VAR = "GLYPH_TEST_SOURCE_PASSWORD"
 PASSWORD = "glyph"
 TEST_DATABASE = "glyph_source_test"
 
@@ -41,7 +40,7 @@ POSTGRES = SourceConnection(
     port=int(os.environ.get("GLYPH_TEST_POSTGRES_PORT", "5440")),
     database=TEST_DATABASE,
     username="glyph",
-    password_env_var=PASSWORD_VAR,
+    password=PASSWORD,
 )
 MYSQL = SourceConnection(
     name="mysql-test",
@@ -50,7 +49,7 @@ MYSQL = SourceConnection(
     port=int(os.environ.get("GLYPH_TEST_MYSQL_PORT", "3341")),
     database=TEST_DATABASE,
     username="root",
-    password_env_var=PASSWORD_VAR,
+    password=PASSWORD,
 )
 
 ALLOWED = AllowedSchema.of({"conductor": ["id", "nombre"], "numeros": ["n"]})
@@ -108,11 +107,6 @@ def mysql_source():
 @pytest.fixture(params=["postgres", "mysql"])
 def source(request, postgres_source, mysql_source):
     return postgres_source if request.param == "postgres" else mysql_source
-
-
-@pytest.fixture(autouse=True)
-def source_password(monkeypatch):
-    monkeypatch.setenv(PASSWORD_VAR, PASSWORD)
 
 
 @pytest.fixture
@@ -275,26 +269,8 @@ def test_busy_source_fails_with_a_clear_message(postgres_source):
 # --- Requirement: Credenciales fuera de la base --------------------------------------------
 
 
-def test_scenario_missing_variable(monkeypatch, no_connections):
-    monkeypatch.delenv(PASSWORD_VAR)
-    monkeypatch.setenv("OTRA_FUENTE_PASSWORD", "secreto-de-otra")
-
-    with pytest.raises(MissingCredential) as raised:
-        execute(forged("SELECT 1"), POSTGRES)
-
-    assert PASSWORD_VAR in str(raised.value)
-    assert "secreto-de-otra" not in str(raised.value)
-
-
-def test_scenario_stored_password_needs_no_variable(source, monkeypatch):
-    monkeypatch.delenv(PASSWORD_VAR)
-    stored = replace(source, password_env_var="", password=PASSWORD)
-
-    assert execute(forged("SELECT 1"), stored).rows == ((1,),)
-
-
 def test_scenario_source_without_any_password(no_connections):
-    bare = replace(POSTGRES, password_env_var="")
+    bare = replace(POSTGRES, password="")
 
     with pytest.raises(MissingCredential) as raised:
         execute(forged("SELECT 1"), bare)
@@ -310,13 +286,12 @@ def test_scenario_password_is_not_in_the_connection_text():
 
 
 @pytest.mark.parametrize("problem", ["closed_port", "wrong_password"])
-def test_scenario_connection_error_does_not_leak_the_password(source, problem, monkeypatch, caplog):
+def test_scenario_connection_error_does_not_leak_the_password(source, problem, caplog):
     secret = "clave-Sup3rSecreta"
-    monkeypatch.setenv(PASSWORD_VAR, secret)
-    broken = replace(source, port=1) if problem == "closed_port" else source
+    broken = replace(source, password=secret, port=1 if problem == "closed_port" else source.port)
     if problem == "wrong_password" and source.dialect is SourceDialect.POSTGRES:
         # El PostgreSQL local confía en las conexiones locales; se fuerza con otro usuario.
-        broken = replace(source, username="usuario_que_no_existe")
+        broken = replace(broken, username="usuario_que_no_existe")
 
     with caplog.at_level(logging.DEBUG), pytest.raises(SourceUnavailable) as raised:
         execute(forged("SELECT 1"), broken)

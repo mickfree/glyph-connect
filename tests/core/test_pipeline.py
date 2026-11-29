@@ -18,7 +18,6 @@ from core.llm.fake import FakeProvider
 from core.sql_validation import AllowedSchema
 from tests.core.test_execution import (  # noqa: F401  (fixtures de la base de pruebas)
     postgres_source,
-    source_password,
 )
 
 NOW = datetime(2026, 11, 25, 9, 30, tzinfo=ZoneInfo("America/Lima"))
